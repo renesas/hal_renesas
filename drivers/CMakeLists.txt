@@ -3,6 +3,7 @@
 add_subdirectory_ifdef(CONFIG_HAS_RENESAS_RAFW_FSP ra_wireless)
 add_subdirectory_ifdef(CONFIG_HAS_RENESAS_RA_FSP ra)
 add_subdirectory_ifdef(CONFIG_HAS_RENESAS_RZ_FSP rz)
+add_subdirectory_ifdef(CONFIG_HAS_RENESAS_RCARSOC_DRV rcarsoc)
 
 if(CONFIG_HAS_RENESAS_RX_RDP OR CONFIG_HAS_RENESAS_RX_FSP)
   add_subdirectory(rx)
