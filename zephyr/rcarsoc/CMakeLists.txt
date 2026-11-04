@@ -14,7 +14,8 @@ zephyr_include_directories(
 if(CONFIG_USE_RCARSOC_DRV_OSTM
    OR CONFIG_USE_RCARSOC_DRV_ECM
    OR CONFIG_USE_RCARSOC_DRV_TAUD
-   OR CONFIG_USE_RCARSOC_DRV_CRC)
+   OR CONFIG_USE_RCARSOC_DRV_CRC
+   OR CONFIG_USE_RCARSOC_DRV_SCU)
     zephyr_include_directories(portable/fsp)
     add_subdirectory(rcarsoc_cfg)
 endif()

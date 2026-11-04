@@ -998,6 +998,1365 @@ typedef struct                             /*!< KCRC structure (size 0xB4) */
 #define R_KCRC_CTL_DW_Pos                (0UL)          /*!< DW (Bit 0)                                            */
 #define R_KCRC_CTL_DW_Msk                (0x7UL)        /*!< DW (Bitfield-Mask: 0x07)                              */
 
+#define R_ECM0_SAFCTLR_DBGEN_Msk              (0x80000000UL)
+#define R_ECM0_SAFCTLR_REGSEL_Msk             (0x0000003FUL)
+
+/* =========================================================================================================================== */
+/* ================                                           R_CRC                                           ================ */
+/* =========================================================================================================================== */
+
+/* ========================================================   CTL   ========================================================= */
+#define R_KCRC_CTL_PSIZE_Pos             (16UL)         /*!< PSIZE (Bit 16)                                        */
+#define R_KCRC_CTL_PSIZE_Msk             (0x1F0000UL)   /*!< PSIZE (Bitfield-Mask: 0x1F)                           */
+#define R_KCRC_CTL_CMD0_Pos              (8UL)          /*!< CMD0 (Bit 8)                                          */
+#define R_KCRC_CTL_CMD0_Msk              (0x100UL)      /*!< CMD0 (Bitfield-Mask: 0x01)                            */
+#define R_KCRC_CTL_CMD1_Pos              (5UL)          /*!< CMD1 (Bit 5)                                          */
+#define R_KCRC_CTL_CMD1_Msk              (0x20UL)       /*!< CMD1 (Bitfield-Mask: 0x01)                            */
+#define R_KCRC_CTL_CMD2_Pos              (4UL)          /*!< CMD2 (Bit 4)                                          */
+#define R_KCRC_CTL_CMD2_Msk              (0x10UL)       /*!< CMD2 (Bitfield-Mask: 0x01)                            */
+#define R_KCRC_CTL_DW_Pos                (0UL)          /*!< DW (Bit 0)                                            */
+#define R_KCRC_CTL_DW_Msk                (0x7UL)        /*!< DW (Bitfield-Mask: 0x07)                              */
+
+/***********************************************************************************************************************
+ * SCU and Audio-DMACpp registers (all registers must be accessed as 32-bit longwords)
+ **********************************************************************************************************************/
+
+/*------------------------------------------------------------------------------
+ * General constants
+ *----------------------------------------------------------------------------*/
+
+#define R_AUDIO_DMACPP_CHANNEL_COUNT         (29U)
+
+/*------------------------------------------------------------------------------
+ * SCU register base addresses
+ *----------------------------------------------------------------------------*/
+
+#define R_SCU0_BASE                          (0xEC500000UL)
+#define R_SCU1_BASE                          (0xED500000UL)
+
+#define R_SCU_BASE(instance) \
+    (((uint32_t) (instance) == 0U) ? R_SCU0_BASE : R_SCU1_BASE)
+
+/*------------------------------------------------------------------------------
+ * SCU Audio-DMAC data-window base addresses
+ *----------------------------------------------------------------------------*/
+
+/*
+ * Audio-DMAC windows:
+ *
+ * SRC input  : ADMA[p] + 0x00000 + m * 0x1000
+ * SRC output : ADMA[p] + 0x10000 + m * 0x1000
+ * CMD output : ADMA[p] + 0x20000 + n * 0x1000
+ */
+#define R_SCU_ADMA0_BASE                     (0xEC000000UL)
+#define R_SCU_ADMA1_BASE                     (0xED000000UL)
+
+#define R_SCU_ADMA_BASE(instance) \
+    (((uint32_t) (instance) == 0U) ? R_SCU_ADMA0_BASE : R_SCU_ADMA1_BASE)
+
+/*------------------------------------------------------------------------------
+ * SCU Audio-DMACpp data-window base addresses
+ *----------------------------------------------------------------------------*/
+
+/*
+ * Audio-DMACpp windows:
+ *
+ * SRC input  : PDMA[p] + 0x0000 + m * 0x0400
+ * SRC output : PDMA[p] + 0x4000 + m * 0x0400
+ * CMD output : PDMA[p] + 0x8000 + n * 0x0400
+ */
+#define R_SCU_PDMA0_BASE                     (0xEC300000UL)
+#define R_SCU_PDMA1_BASE                     (0xED300000UL)
+
+#define R_SCU_PDMA_BASE(instance) \
+    (((uint32_t) (instance) == 0U) ? R_SCU_PDMA0_BASE : R_SCU_PDMA1_BASE)
+
+/*------------------------------------------------------------------------------
+ * Audio-DMACpp instance base addresses
+ *----------------------------------------------------------------------------*/
+
+#define R_AUDIO_DMACPP00_BASE                (0xEC740000UL)
+#define R_AUDIO_DMACPP10_BASE                (0xEC760000UL)
+#define R_AUDIO_DMACPP02_BASE                (0xEC780000UL)
+#define R_AUDIO_DMACPP12_BASE                (0xEC7A0000UL)
+#define R_AUDIO_DMACPP01_BASE                (0xED740000UL)
+#define R_AUDIO_DMACPP11_BASE                (0xED760000UL)
+
+/*
+ * Audio-DMACpp instances connected to each SCU.
+ *
+ *   slot 0: Audio-DMACpp0p  SCUp <-> SSIUp  (module p)
+ *   slot 1: Audio-DMACpp1p  SCUp <-> SSIUp  (module p)
+ *   slot 2: module 2        SCU0 <-> SSIU1 (Audio-DMACpp12),
+ *                           SCU1 <-> SSIU0 (Audio-DMACpp02)
+ */
+#define R_SCU_DMACPP_SLOT_BASE(unit, slot)                                   \
+    (((uint32_t) (unit) == 0U) ?                                             \
+     (((uint32_t) (slot) == 0U) ? R_AUDIO_DMACPP00_BASE :                    \
+      (((uint32_t) (slot) == 1U) ? R_AUDIO_DMACPP10_BASE :                   \
+       R_AUDIO_DMACPP12_BASE)) :                                             \
+     (((uint32_t) (slot) == 0U) ? R_AUDIO_DMACPP01_BASE :                    \
+      (((uint32_t) (slot) == 1U) ? R_AUDIO_DMACPP11_BASE :                   \
+       R_AUDIO_DMACPP02_BASE)))
+
+/*
+ * SSIU data ports seen by Audio-DMACpp (SSI[i]_..._BUSIFp).
+ * i = SSIU group: 0 for SSI0..SSI9 (SSIU00..09), 1 for SSI10..SSI19.
+ */
+#define R_SSIU_PDMA0_BASE                    (0xEC400000UL)
+#define R_SSIU_PDMA1_BASE                    (0xED400000UL)
+
+#define R_SSIU_PDMA_BASE(i) \
+    (((uint32_t) (i) == 0U) ? R_SSIU_PDMA0_BASE : R_SSIU_PDMA1_BASE)
+
+/* SSI5..SSI8 of a group have a single BUSIF: SSI[i]_[ssi]_BUSIFp. */
+#define R_SSIU_PDMA_SSI_SINGLE_ADDR(i, ssi) \
+    (R_SSIU_PDMA_BASE(i) + ((uint32_t) (ssi) << 12))
+
+/*==============================================================================
+ * Common SCU register types
+ *============================================================================*/
+
+/*------------------------------------------------------------------------------
+ * BUSIF MODE
+ *----------------------------------------------------------------------------*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t dma      : 1;   /* [0] DMA access; must be 1 */
+        uint32_t                 : 15;
+        __IOM uint32_t sft_num  : 4;   /* [19:16] Shift count */
+        __IOM uint32_t sft_dir  : 1;   /* [20] 0:left, 1:right */
+        uint32_t                 : 11;
+    } b;
+} R_SCU_BUSIF_MODE_Type;
+
+/*------------------------------------------------------------------------------
+ * BUSIF DALIGN
+ *----------------------------------------------------------------------------*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    /*
+     * Valid for SRC0/1/3/4 and CMD.
+     * Bits 3,7,11,...,31 are reserved and remain zero.
+     */
+    struct
+    {
+        __IOM uint32_t place0 : 3;
+        uint32_t              : 1;
+        __IOM uint32_t place1 : 3;
+        uint32_t              : 1;
+        __IOM uint32_t place2 : 3;
+        uint32_t              : 1;
+        __IOM uint32_t place3 : 3;
+        uint32_t              : 1;
+        __IOM uint32_t place4 : 3;
+        uint32_t              : 1;
+        __IOM uint32_t place5 : 3;
+        uint32_t              : 1;
+        __IOM uint32_t place6 : 3;
+        uint32_t              : 1;
+        __IOM uint32_t place7 : 3;
+        uint32_t              : 1;
+    } multi_b;
+
+    /*
+     * Valid for SRC2 and SRC5..SRC9.
+     */
+    struct
+    {
+        __IOM uint32_t place0 : 1;
+        uint32_t              : 3;
+        __IOM uint32_t place1 : 1;
+        uint32_t              : 27;
+    } stereo_b;
+} R_SCU_BUSIF_DALIGN_Type;
+
+/*------------------------------------------------------------------------------
+ * SRC MODE
+ *----------------------------------------------------------------------------*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t src       : 1;  /* [0] Enable SRC function */
+        uint32_t                  : 15;
+        __IOM uint32_t uf_data   : 1;  /* [16] Underflow output */
+        uint32_t                  : 7;
+        __IOM uint32_t sync_in   : 1;  /* [24] Synchronous input */
+        __IOM uint32_t sync_out  : 1;  /* [25] Synchronous output */
+        uint32_t                  : 6;
+    } b;
+} R_SCU_SRC_MODE_Type;
+
+/*------------------------------------------------------------------------------
+ * SRC CONTROL
+ *----------------------------------------------------------------------------*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t start_in  : 1;  /* [0] */
+        uint32_t                  : 3;
+        __IOM uint32_t start_out : 1;  /* [4] */
+        uint32_t                  : 27;
+    } b;
+} R_SCU_SRC_CONTROL_Type;
+
+/*------------------------------------------------------------------------------
+ * SRC STATUS/INTERRUPT
+ *----------------------------------------------------------------------------*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t underflow : 1;
+        uint32_t                  : 15;
+        __IOM uint32_t overflow  : 1;
+        uint32_t                  : 15;
+    } b;
+} R_SCU_SRC_STATUS_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t underflow_ie : 1;
+        uint32_t                     : 15;
+        __IOM uint32_t overflow_ie  : 1;
+        uint32_t                     : 15;
+    } b;
+} R_SCU_SRC_INT_ENABLE_Type;
+
+/*------------------------------------------------------------------------------
+ * Software reset and initialization
+ *----------------------------------------------------------------------------*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t SWRST : 1;
+        uint32_t             : 31;
+    } b;
+} R_SCU_SWRSR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t INIT : 1;
+        uint32_t            : 31;
+    } b;
+} R_SCU_INIT_Type;
+
+/*------------------------------------------------------------------------------
+ * Audio information
+ *----------------------------------------------------------------------------*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t CHNUM : 4;
+        uint32_t              : 12;
+        __IOM uint32_t OTBL  : 5;
+        uint32_t              : 11;
+    } b;
+} R_SCU_ADINR_Type;
+
+/* CTU/MIX ADINR has only CHNUM. */
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t CHNUM : 4;
+        uint32_t              : 28;
+    } b;
+} R_SCU_CHNUM_Type;
+
+/*------------------------------------------------------------------------------
+ * SRC IFS control
+ *----------------------------------------------------------------------------*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t INTIFSEN          : 1;
+        uint32_t                         : 15;
+        __IOM uint32_t fast_ijc_restart  : 4;
+        __IOM uint32_t fast_ijc_stable   : 4;
+        uint32_t                         : 7;
+        __IOM uint32_t fast_ijc_en       : 1;
+    } b;
+} R_SCU_SRC_IFSCR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t INTIFS : 28;
+        uint32_t               : 4;
+    } b;
+} R_SCU_SRC_IFSVR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t SRCMD : 1;
+        uint32_t              : 3;
+        __IOM uint32_t fixed4 : 1;
+        uint32_t              : 3;
+        __IOM uint32_t fixed8 : 1;
+        uint32_t              : 3;
+        __IOM uint32_t fixed12 : 1;
+        uint32_t               : 3;
+        __IOM uint32_t fixed16 : 1;
+        uint32_t               : 15;
+    } b;
+} R_SCU_SRC_SRCCR_Type;
+
+/*------------------------------------------------------------------------------
+ * SRC buffer sizes
+ *----------------------------------------------------------------------------*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        uint32_t                   : 16;
+        __IOM uint32_t BUFDATA    : 11;
+        uint32_t                   : 5;
+    } b;
+} R_SCU_SRC_BSDSR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t IJECSIZE : 9;
+        uint32_t                 : 7;
+        __IOM uint32_t IJECPREC : 6;
+        uint32_t                 : 10;
+    } b;
+} R_SCU_SRC_BSISR_Type;
+
+/*------------------------------------------------------------------------------
+ * Timing selection
+ *----------------------------------------------------------------------------*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t DIVRATIO_SEL : 5;
+        uint32_t                     : 3;
+        __IOM uint32_t DIVCLK_SEL   : 5;
+        __IOM uint32_t ws_sel       : 1;
+        uint32_t                     : 18;
+    } b;
+} R_SCU_TIMSEL_Type;
+
+/*==============================================================================
+ * DVC register types
+ *============================================================================*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t ZCMD : 1;
+        uint32_t             : 3;
+        __IOM uint32_t VRMD : 1;
+        uint32_t             : 3;
+        __IOM uint32_t VVMD : 1;
+        uint32_t             : 23;
+    } b;
+} R_SCU_DVC_DVUCR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t CH0 : 1;
+        __IOM uint32_t CH1 : 1;
+        __IOM uint32_t CH2 : 1;
+        __IOM uint32_t CH3 : 1;
+        __IOM uint32_t CH4 : 1;
+        __IOM uint32_t CH5 : 1;
+        __IOM uint32_t CH6 : 1;
+        __IOM uint32_t CH7 : 1;
+        uint32_t            : 24;
+    } b;
+} R_SCU_DVC_CHANNEL_ENABLE_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t VRPDDW : 5;
+        uint32_t               : 3;
+        __IOM uint32_t VRPDUP : 5;
+        uint32_t               : 19;
+    } b;
+} R_SCU_DVC_VRPDR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t VRDB : 10;
+        uint32_t             : 22;
+    } b;
+} R_SCU_DVC_VRDBR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t VRWT : 24;
+        uint32_t             : 8;
+    } b;
+} R_SCU_DVC_VRWTR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t fraction : 20;
+        __IOM uint32_t integer  : 3;
+        __IOM uint32_t sign     : 1;
+        uint32_t                 : 8;
+    } b;
+} R_SCU_DVC_VOL_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t DVCEN : 1;
+        uint32_t             : 31;
+    } b;
+} R_SCU_DVC_DVUER_Type;
+
+typedef union
+{
+    __IM uint32_t WORD;
+
+    struct
+    {
+        __IM uint32_t VRSTS       : 3;
+        __IM uint32_t VRSTS_MUTE  : 1;
+        __IM uint32_t VRSTS_LEVEL : 1;
+        uint32_t                   : 11;
+        __IM uint32_t ZSTS0       : 1;
+        __IM uint32_t ZSTS1       : 1;
+        __IM uint32_t ZSTS2       : 1;
+        __IM uint32_t ZSTS3       : 1;
+        __IM uint32_t ZSTS4       : 1;
+        __IM uint32_t ZSTS5       : 1;
+        __IM uint32_t ZSTS6       : 1;
+        __IM uint32_t ZSTS7       : 1;
+        __IM uint32_t ALLZSTS     : 1;
+        uint32_t                   : 7;
+    } b;
+} R_SCU_DVC_DVUSR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        uint32_t                      : 3;
+        __IOM uint32_t VRSTS_MUTE_ie  : 1;
+        __IOM uint32_t VRSTS_LEVEL_ie : 1;
+        uint32_t                      : 11;
+        __IOM uint32_t ZSTS0_ie       : 1;
+        __IOM uint32_t ZSTS1_ie       : 1;
+        __IOM uint32_t ZSTS2_ie       : 1;
+        __IOM uint32_t ZSTS3_ie       : 1;
+        __IOM uint32_t ZSTS4_ie       : 1;
+        __IOM uint32_t ZSTS5_ie       : 1;
+        __IOM uint32_t ZSTS6_ie       : 1;
+        __IOM uint32_t ZSTS7_ie       : 1;
+        __IOM uint32_t ALLZSTS_ie     : 1;
+        uint32_t                      : 7;
+    } b;
+} R_SCU_DVC_DVIER_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t bypass : 1;
+        uint32_t              : 31;
+    } b;
+} R_SCU_DVC_DVUCR2_Type;
+
+/*==============================================================================
+ * SRC-attached DVC layout: SRC offset 0xE00
+ *============================================================================*/
+
+typedef struct
+{
+    R_SCU_SWRSR_Type              SWRSR;       /* 0x00 */
+    R_SCU_INIT_Type               DVUIR;       /* 0x04 */
+    R_SCU_ADINR_Type              ADINR;       /* 0x08 */
+    __IM uint32_t                 RESERVED_0C; /* 0x0C */
+    R_SCU_DVC_DVUCR_Type          DVUCR;       /* 0x10 */
+    R_SCU_DVC_CHANNEL_ENABLE_Type ZCMCR;       /* 0x14 */
+    R_SCU_DVC_CHANNEL_ENABLE_Type VRCTR;       /* 0x18 */
+    R_SCU_DVC_VRPDR_Type          VRPDR;       /* 0x1C */
+    R_SCU_DVC_VRDBR_Type          VRDBR;       /* 0x20 */
+    R_SCU_DVC_VRWTR_Type          VRWTR;       /* 0x24 */
+    R_SCU_DVC_VOL_Type            VOL[8];      /* 0x28..0x44 */
+    R_SCU_DVC_DVUER_Type          DVUER;       /* 0x48 */
+    R_SCU_DVC_DVUSR_Type          DVUSR;       /* 0x4C */
+    R_SCU_DVC_DVIER_Type          DVIER;       /* 0x50 */
+    R_SCU_DVC_DVUCR2_Type         DVUCR2;      /* 0x54 */
+    __IM uint32_t RESERVED_058[106];           /* 0x58..0x1FF */
+} R_SCU_SRC_DVC_Type;                         /* Size 0x200 */
+
+/*==============================================================================
+ * SRC block layout: one 0x1000-byte slot per SRC
+ *============================================================================*/
+
+typedef struct
+{
+    R_SCU_BUSIF_MODE_Type        in_BUSIF_MODE;   /* 0x000 */
+    R_SCU_BUSIF_MODE_Type        out_BUSIF_MODE;  /* 0x004 */
+    R_SCU_BUSIF_DALIGN_Type      BUSIF_DALIGN;    /* 0x008 */
+    R_SCU_SRC_MODE_Type          MODE;            /* 0x00C */
+    R_SCU_SRC_CONTROL_Type       CONTROL;         /* 0x010 */
+
+    __IM uint32_t RESERVED_014[109];              /* 0x014..0x1C7 */
+
+    R_SCU_SRC_STATUS_Type        STATUS0;         /* 0x1C8 */
+    R_SCU_SRC_INT_ENABLE_Type    INT_ENABLE0;     /* 0x1CC */
+    R_SCU_SRC_STATUS_Type        STATUS1;         /* 0x1D0 */
+    R_SCU_SRC_INT_ENABLE_Type    INT_ENABLE1;     /* 0x1D4 */
+
+    __IM uint32_t RESERVED_1D8[10];               /* 0x1D8..0x1FF */
+
+    R_SCU_SWRSR_Type             SWRSR;           /* 0x200 */
+    R_SCU_INIT_Type              SRCIR;           /* 0x204 */
+
+    __IM uint32_t RESERVED_208[3];                /* 0x208..0x213 */
+
+    R_SCU_ADINR_Type             ADINR;           /* 0x214 */
+    __IM uint32_t                RESERVED_218;    /* 0x218 */
+    R_SCU_SRC_IFSCR_Type         IFSCR;           /* 0x21C */
+    R_SCU_SRC_IFSVR_Type         IFSVR;           /* 0x220 */
+    R_SCU_SRC_SRCCR_Type         SRCCR;           /* 0x224 */
+    __IM uint32_t                RESERVED_228;    /* 0x228 */
+    R_SCU_SRC_BSDSR_Type         BSDSR;           /* 0x22C */
+
+    __IM uint32_t RESERVED_230[2];                /* 0x230..0x237 */
+
+    R_SCU_SRC_BSISR_Type         BSISR;           /* 0x238 */
+
+    __IM uint32_t RESERVED_23C[49];               /* 0x23C..0x2FF */
+
+    R_SCU_TIMSEL_Type            IN_TIMSEL;       /* 0x300 */
+    R_SCU_TIMSEL_Type            OUT_TIMSEL;      /* 0x304 */
+
+    __IM uint32_t RESERVED_308[702];              /* 0x308..0xDFF */
+
+    R_SCU_SRC_DVC_Type           DVC;             /* 0xE00..0xFFF */
+} R_SCU_SRC_Type;                                /* Size 0x1000 */
+
+/*==============================================================================
+ * CMD register types
+ *============================================================================*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t cmdin_ctu0 : 4;
+        __IOM uint32_t cmdin_ctu1 : 4;
+        __IOM uint32_t cmdin_ctu2 : 4;
+        __IOM uint32_t cmdin_ctu3 : 4;
+        __IOM uint32_t cmd_case   : 3;
+        uint32_t                   : 5;
+        __IOM uint32_t synco_src  : 4;
+        __IOM uint32_t synco_en   : 1;
+        uint32_t                   : 3;
+    } b;
+} R_SCU_CMD_ROUTE_SELECT_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        uint32_t                  : 4;
+        __IOM uint32_t start_out : 1;
+        uint32_t                  : 27;
+    } b;
+} R_SCU_CMD_CONTROL_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        uint32_t               : 16;
+        __IOM uint32_t overflow : 1;
+        uint32_t               : 15;
+    } b;
+} R_SCU_CMD_SYSTEM_STATUS_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        uint32_t                  : 16;
+        __IOM uint32_t overflow_ie : 1;
+        uint32_t                  : 15;
+    } b;
+} R_SCU_CMD_SYSTEM_INT_ENABLE_Type;
+
+/*==============================================================================
+ * CTU register types/layout
+ *============================================================================*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t SELOT7 : 4;
+        __IOM uint32_t SELOT6 : 4;
+        __IOM uint32_t SELOT5 : 4;
+        __IOM uint32_t SELOT4 : 4;
+        __IOM uint32_t SELOT3 : 4;
+        __IOM uint32_t SELOT2 : 4;
+        __IOM uint32_t SELOT1 : 4;
+        __IOM uint32_t SELOT0 : 4;
+    } b;
+} R_SCU_CTU_CPMDR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t SCMD : 3;
+        uint32_t            : 29;
+    } b;
+} R_SCU_CTU_SCMDR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t fraction : 22;
+        __IOM uint32_t integer  : 1;
+        __IOM uint32_t sign     : 1;
+        uint32_t                 : 8;
+    } b;
+} R_SCU_CTU_SV_Type;
+
+typedef struct
+{
+    R_SCU_SWRSR_Type       SWRSR;           /* 0x00 */
+    R_SCU_INIT_Type        CTUIR;           /* 0x04 */
+    R_SCU_CHNUM_Type       ADINR;           /* 0x08 */
+    __IM uint32_t          RESERVED_0C;     /* 0x0C */
+    R_SCU_CTU_CPMDR_Type   CPMDR;           /* 0x10 */
+    R_SCU_CTU_SCMDR_Type   SCMDR;           /* 0x14 */
+
+    /*
+     * Matrix coefficient:
+     * SV[row][input_channel], row=0..3, channel=0..7.
+     */
+    R_SCU_CTU_SV_Type      SV[4][8];        /* 0x18..0x94 */
+
+    __IM uint32_t RESERVED_098[26];         /* 0x98..0xFF */
+} R_SCU_CTU_Type;                           /* Size 0x100 */
+
+/*==============================================================================
+ * MIX register types/layout
+ *============================================================================*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t MIXMODE : 1;
+        uint32_t               : 31;
+    } b;
+} R_SCU_MIX_MIXMR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t MXPDDW : 4;
+        uint32_t               : 4;
+        __IOM uint32_t MXPDUP : 4;
+        uint32_t               : 20;
+    } b;
+} R_SCU_MIX_MVPDR_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t MIXDB : 10;
+        uint32_t              : 22;
+    } b;
+} R_SCU_MIX_MDB_Type;
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t MIXDBEN : 1;
+        uint32_t                : 31;
+    } b;
+} R_SCU_MIX_MDBER_Type;
+
+typedef union
+{
+    __IM uint32_t WORD;
+
+    struct
+    {
+        __IM uint32_t MRPSTS : 2;
+        uint32_t              : 30;
+    } b;
+} R_SCU_MIX_MIXSR_Type;
+
+typedef struct
+{
+    R_SCU_SWRSR_Type       SWRSR;       /* 0x00 */
+    R_SCU_INIT_Type        MIXIR;       /* 0x04 */
+    R_SCU_CHNUM_Type       ADINR;       /* 0x08 */
+    __IM uint32_t          RESERVED_0C; /* 0x0C */
+    R_SCU_MIX_MIXMR_Type   MIXMR;       /* 0x10 */
+    R_SCU_MIX_MVPDR_Type   MVPDR;       /* 0x14 */
+
+    union
+    {
+        R_SCU_MIX_MDB_Type MDB[4];      /* A, B, C, D */
+        struct
+        {
+            R_SCU_MIX_MDB_Type MDBAR;
+            R_SCU_MIX_MDB_Type MDBBR;
+            R_SCU_MIX_MDB_Type MDBCR;
+            R_SCU_MIX_MDB_Type MDBDR;
+        };
+    };
+
+    R_SCU_MIX_MDBER_Type   MDBER;       /* 0x28 */
+    R_SCU_MIX_MIXSR_Type   MIXSR;       /* 0x2C */
+
+    __IM uint32_t RESERVED_030[52];      /* 0x30..0xFF */
+} R_SCU_MIX_Type;                        /* Size 0x100 */
+
+/*==============================================================================
+ * CMD DVC layout
+ *============================================================================*/
+
+typedef struct
+{
+    R_SCU_SWRSR_Type              SWRSR;       /* 0x00 */
+    R_SCU_INIT_Type               DVUIR;       /* 0x04 */
+    R_SCU_ADINR_Type              ADINR;       /* 0x08 */
+    __IM uint32_t                 RESERVED_0C; /* 0x0C */
+    R_SCU_DVC_DVUCR_Type          DVUCR;       /* 0x10 */
+    R_SCU_DVC_CHANNEL_ENABLE_Type ZCMCR;       /* 0x14 */
+    R_SCU_DVC_CHANNEL_ENABLE_Type VRCTR;       /* 0x18 */
+    R_SCU_DVC_VRPDR_Type          VRPDR;       /* 0x1C */
+    R_SCU_DVC_VRDBR_Type          VRDBR;       /* 0x20 */
+    R_SCU_DVC_VRWTR_Type          VRWTR;       /* 0x24 */
+    R_SCU_DVC_VOL_Type            VOL[8];      /* 0x28..0x44 */
+    R_SCU_DVC_DVUER_Type          DVUER;       /* 0x48 */
+    R_SCU_DVC_DVUSR_Type          DVUSR;       /* 0x4C */
+    R_SCU_DVC_DVIER_Type          DVIER;       /* 0x50 */
+
+    __IM uint32_t RESERVED_054[107];           /* 0x54..0x1FF */
+} R_SCU_CMD_DVC_Type;                         /* Size 0x200 */
+
+/*==============================================================================
+ * CMD 0x1000-byte block
+ *
+ * CMD0:
+ *   SCU + 0xC000
+ *   CTU q=0..3 at relative 0x400..0x700
+ *   MIX0 at relative 0xD00
+ *   DVC0 at relative 0xE00
+ *
+ * CMD1:
+ *   SCU + 0xD000
+ *   CTU r=10..13 at relative 0x400..0x700
+ *   MIX1 at relative 0xD00
+ *   DVC1 at relative 0xE00
+ *============================================================================*/
+
+typedef struct
+{
+    __IM uint32_t RESERVED_000[97];             /* 0x000..0x183 */
+
+    R_SCU_BUSIF_MODE_Type          out_BUSIF_MODE;    /* 0x184 */
+    R_SCU_BUSIF_DALIGN_Type        BUSIF_DALIGN;      /* 0x188 */
+    R_SCU_CMD_ROUTE_SELECT_Type    ROUTE_SELECT;      /* 0x18C */
+    R_SCU_CMD_CONTROL_Type         CONTROL;           /* 0x190 */
+
+    __IM uint32_t RESERVED_194[29];              /* 0x194..0x207 */
+
+    R_SCU_CMD_SYSTEM_STATUS_Type     SYSTEM_STATUS;     /* 0x208 */
+    R_SCU_CMD_SYSTEM_INT_ENABLE_Type SYSTEM_INT_ENABLE; /* 0x20C */
+
+    __IM uint32_t RESERVED_210[61];              /* 0x210..0x303 */
+
+    R_SCU_TIMSEL_Type              OUT_TIMSEL;         /* 0x304 */
+
+    __IM uint32_t RESERVED_308[62];              /* 0x308..0x3FF */
+
+    R_SCU_CTU_Type                 CTU[4];              /* 0x400..0x7FF */
+
+    __IM uint32_t RESERVED_800[320];             /* 0x800..0xCFF */
+
+    R_SCU_MIX_Type                 MIX;                 /* 0xD00..0xDFF */
+    R_SCU_CMD_DVC_Type             DVC;                 /* 0xE00..0xFFF */
+} R_SCU_CMD_Type;                                    /* Size 0x1000 */
+
+/*==============================================================================
+ * Complete SCU instance layout
+ *============================================================================*/
+
+typedef struct
+{
+    R_SCU_SRC_Type SRC[10];                /* 0x0000..0x9FFF */
+
+    __IM uint32_t RESERVED_A000[2048];      /* 0xA000..0xBFFF */
+
+    R_SCU_CMD_Type CMD[2];                  /* 0xC000..0xDFFF */
+} R_SCU_Type;                               /* Size 0xE000 */
+
+/*------------------------------------------------------------------------------
+ * SCU instance pointers
+ *----------------------------------------------------------------------------*/
+
+#define R_SCU0    ((R_SCU_Type *) R_SCU0_BASE)
+#define R_SCU1    ((R_SCU_Type *) R_SCU1_BASE)
+
+#define R_SCU(instance) \
+    ((R_SCU_Type *) (uintptr_t) R_SCU_BASE(instance))
+
+/*==============================================================================
+ * Audio-DMAC and Audio-DMACpp data-window access
+ *============================================================================*/
+
+#define R_SCU_ADMA_SRC_IN_ADDR(instance, src_id) \
+    (R_SCU_ADMA_BASE(instance) + \
+     ((uintptr_t) (src_id) * 0x1000UL))
+
+#define R_SCU_ADMA_SRC_OUT_ADDR(instance, src_id) \
+    (R_SCU_ADMA_BASE(instance) + 0x10000UL + \
+     ((uintptr_t) (src_id) * 0x1000UL))
+
+#define R_SCU_ADMA_CMD_OUT_ADDR(instance, cmd_id) \
+    (R_SCU_ADMA_BASE(instance) + 0x20000UL + \
+     ((uintptr_t) (cmd_id) * 0x1000UL))
+
+#define R_SCU_PDMA_SRC_IN_ADDR(instance, src_id) \
+    (R_SCU_PDMA_BASE(instance) + \
+     ((uintptr_t) (src_id) * 0x0400UL))
+
+#define R_SCU_PDMA_SRC_OUT_ADDR(instance, src_id) \
+    (R_SCU_PDMA_BASE(instance) + 0x4000UL + \
+     ((uintptr_t) (src_id) * 0x0400UL))
+
+#define R_SCU_PDMA_CMD_OUT_ADDR(instance, cmd_id) \
+    (R_SCU_PDMA_BASE(instance) + 0x8000UL + \
+     ((uintptr_t) (cmd_id) * 0x0400UL))
+
+#define R_SCU_ADMA_SRC_IN(instance, src_id) \
+    (*((__OM uint32_t *) (uintptr_t) \
+       R_SCU_ADMA_SRC_IN_ADDR((instance), (src_id))))
+
+#define R_SCU_ADMA_SRC_OUT(instance, src_id) \
+    (*((__IM uint32_t *) (uintptr_t) \
+       R_SCU_ADMA_SRC_OUT_ADDR((instance), (src_id))))
+
+#define R_SCU_ADMA_CMD_OUT(instance, cmd_id) \
+    (*((__IM uint32_t *) (uintptr_t) \
+       R_SCU_ADMA_CMD_OUT_ADDR((instance), (cmd_id))))
+
+#define R_SCU_PDMA_SRC_IN(instance, src_id) \
+    (*((__OM uint32_t *) (uintptr_t) \
+       R_SCU_PDMA_SRC_IN_ADDR((instance), (src_id))))
+
+#define R_SCU_PDMA_SRC_OUT(instance, src_id) \
+    (*((__IM uint32_t *) (uintptr_t) \
+       R_SCU_PDMA_SRC_OUT_ADDR((instance), (src_id))))
+
+#define R_SCU_PDMA_CMD_OUT(instance, cmd_id) \
+    (*((__IM uint32_t *) (uintptr_t) \
+       R_SCU_PDMA_CMD_OUT_ADDR((instance), (cmd_id))))
+
+/*==============================================================================
+ * Audio-DMACpp register layout
+ *============================================================================*/
+
+typedef union
+{
+    __IOM uint32_t WORD;
+
+    struct
+    {
+        __IOM uint32_t DE  : 1;  /* [0] DMA enable */
+        uint32_t            : 15;
+        __IOM uint32_t DRS : 7;  /* [22:16] Destination request */
+        uint32_t            : 1;
+        __IOM uint32_t SRS : 7;  /* [30:24] Source request */
+        uint32_t            : 1;
+    } b;
+} R_AUDIO_DMACPP_PDMACHCR_Type;
+
+/*
+ * One Audio-DMACpp channel occupies one 0x1000-byte slot.
+ */
+typedef struct
+{
+    __IM uint32_t RESERVED_000[8];       /* 0x000..0x01F */
+
+    __IOM uint32_t PDMASAR;              /* 0x020 */
+    __IOM uint32_t PDMADAR;              /* 0x024 */
+
+    __IM uint32_t RESERVED_028;          /* 0x028 */
+
+    R_AUDIO_DMACPP_PDMACHCR_Type PDMACHCR; /* 0x02C */
+
+    __IM uint32_t RESERVED_030[1012];    /* 0x030..0xFFF */
+} R_AUDIO_DMACPP_Channel_Type;           /* Size 0x1000 */
+
+typedef struct
+{
+    R_AUDIO_DMACPP_Channel_Type CHANNEL[29];
+} R_AUDIO_DMACPP_Type;
+
+#define R_SCU_DMACPP_SLOT(unit, slot) \
+    ((R_AUDIO_DMACPP_Type *) R_SCU_DMACPP_SLOT_BASE((unit), (slot)))
+
+/*==============================================================================
+ * SCU bit positions and masks
+ *============================================================================*/
+
+/* BUSIF MODE */
+
+#define R_SCU_BUSIF_DMA_Pos                    (0U)
+#define R_SCU_BUSIF_DMA_Msk                    (1UL << 0)
+
+#define R_SCU_BUSIF_SHIFT_NUM_Pos              (16U)
+#define R_SCU_BUSIF_SHIFT_NUM_Msk              (0xFUL << 16)
+
+#define R_SCU_BUSIF_SHIFT_DIR_Pos              (20U)
+#define R_SCU_BUSIF_SHIFT_DIR_Msk              (1UL << 20)
+
+/* DALIGN */
+
+#define R_SCU_DALIGN_PLACE_Pos(place) \
+    ((uint32_t) (place) * 4U)
+
+#define R_SCU_DALIGN_PLACE_Msk(place) \
+    (0x7UL << R_SCU_DALIGN_PLACE_Pos(place))
+
+#define R_SCU_DALIGN_PLACE_VALUE(place, source) \
+    ((((uint32_t) (source)) & 0x7UL) << \
+     R_SCU_DALIGN_PLACE_Pos(place))
+
+#define R_SCU_SRC_DALIGN_IDENTITY_8CH          (0x76543210UL)
+#define R_SCU_SRC_DALIGN_IDENTITY_2CH          (0x00000010UL)
+#define R_SCU_CMD_DALIGN_IDENTITY              (0x76543210UL)
+
+/* SRC MODE */
+
+#define R_SCU_MODE_SRC_Pos                     (0U)
+#define R_SCU_MODE_SRC_Msk                     (1UL << 0)
+
+#define R_SCU_MODE_UF_ZERO_Pos                 (16U)
+#define R_SCU_MODE_UF_ZERO_Msk                 (1UL << 16)
+
+#define R_SCU_MODE_SYNC_IN_Pos                 (24U)
+#define R_SCU_MODE_SYNC_IN_Msk                 (1UL << 24)
+
+#define R_SCU_MODE_SYNC_OUT_Pos                (25U)
+#define R_SCU_MODE_SYNC_OUT_Msk                (1UL << 25)
+
+/* SRC CONTROL */
+
+#define R_SCU_CONTROL_START_IN_Pos             (0U)
+#define R_SCU_CONTROL_START_IN_Msk             (1UL << 0)
+
+#define R_SCU_CONTROL_START_OUT_Pos            (4U)
+#define R_SCU_CONTROL_START_OUT_Msk            (1UL << 4)
+
+
+/* SRC status */
+
+#define R_SCU_STATUS_UNDERFLOW_Pos             (0U)
+#define R_SCU_STATUS_UNDERFLOW_Msk             (1UL << 0)
+
+#define R_SCU_STATUS_OVERFLOW_Pos              (16U)
+#define R_SCU_STATUS_OVERFLOW_Msk              (1UL << 16)
+
+#define R_SCU_SRC_STATUS0_INPUT_UF_Msk         (1UL << 0)
+#define R_SCU_SRC_STATUS0_OUTPUT_OF_Msk        (1UL << 16)
+#define R_SCU_SRC_STATUS1_OUTPUT_UF_Msk        (1UL << 0)
+#define R_SCU_SRC_STATUS1_INPUT_OF_Msk         (1UL << 16)
+
+/* Reset / initialization */
+
+#define R_SCU_SWRSR_SWRST_Pos                  (0U)
+#define R_SCU_SWRSR_SWRST_Msk                  (1UL << 0)
+
+#define R_SCU_INIT_Pos                         (0U)
+#define R_SCU_INIT_Msk                         (1UL << 0)
+
+/* ADINR */
+
+#define R_SCU_ADINR_CHNUM_Pos                  (0U)
+#define R_SCU_ADINR_CHNUM_Msk                  (0xFUL << 0)
+
+#define R_SCU_ADINR_OTBL_Pos                   (16U)
+#define R_SCU_ADINR_OTBL_Msk                   (0x1FUL << 16)
+
+#define R_SCU_ADINR_OTBL_24BIT                 (0x00U)
+#define R_SCU_ADINR_OTBL_22BIT                 (0x02U)
+#define R_SCU_ADINR_OTBL_20BIT                 (0x04U)
+#define R_SCU_ADINR_OTBL_18BIT                 (0x06U)
+#define R_SCU_ADINR_OTBL_16BIT                 (0x08U)
+#define R_SCU_ADINR_OTBL_8BIT                  (0x10U)
+
+/* IFSCR */
+
+#define R_SCU_IFSCR_INTIFSEN_Pos               (0U)
+#define R_SCU_IFSCR_INTIFSEN_Msk               (1UL << 0)
+
+#define R_SCU_IFSCR_FAST_RESTART_Pos           (16U)
+#define R_SCU_IFSCR_FAST_RESTART_Msk           (0xFUL << 16)
+
+#define R_SCU_IFSCR_FAST_STABLE_Pos            (20U)
+#define R_SCU_IFSCR_FAST_STABLE_Msk            (0xFUL << 20)
+
+#define R_SCU_IFSCR_FAST_IJC_Pos               (31U)
+#define R_SCU_IFSCR_FAST_IJC_Msk               (1UL << 31)
+
+#define R_SCU_IFSCR_FAST_RESTART_FIXED         (0x4U)
+#define R_SCU_IFSCR_FAST_STABLE_FIXED          (0x2U)
+
+/* IFSVR */
+
+#define R_SCU_IFSVR_INTIFS_Pos                 (0U)
+#define R_SCU_IFSVR_INTIFS_Msk                 (0x0FFFFFFFUL)
+
+/* SRCCR */
+
+#define R_SCU_SRCCR_SRCMD_Pos                  (0U)
+#define R_SCU_SRCCR_SRCMD_Msk                  (1UL << 0)
+
+#define R_SCU_SRCCR_FIXED_Msk \
+    ((1UL << 16) | (1UL << 12) | (1UL << 8) | (1UL << 4))
+
+/* Buffer sizes */
+
+#define R_SCU_BSDSR_BUFDATA_Pos                (16U)
+#define R_SCU_BSDSR_BUFDATA_Msk                (0x7FFUL << 16)
+
+#define R_SCU_BSISR_IJECSIZE_Pos               (0U)
+#define R_SCU_BSISR_IJECSIZE_Msk               (0x1FFUL << 0)
+
+#define R_SCU_BSISR_IJECPREC_Pos               (16U)
+#define R_SCU_BSISR_IJECPREC_Msk               (0x3FUL << 16)
+
+#define R_SCU_BSISR_IJECPREC_FIXED             (0x10U)
+
+/* Timing select */
+
+#define R_SCU_TIMSEL_DIVRATIO_Pos              (0U)
+#define R_SCU_TIMSEL_DIVRATIO_Msk              (0x1FUL << 0)
+
+#define R_SCU_TIMSEL_DIVCLK_Pos                (8U)
+#define R_SCU_TIMSEL_DIVCLK_Msk                (0x1FUL << 8)
+
+#define R_SCU_TIMSEL_WS_SEL_Pos                (13U)
+#define R_SCU_TIMSEL_WS_SEL_Msk                (1UL << 13)
+
+/* CMD route */
+
+#define R_SCU_CMD_ROUTE_CMDIN0_Pos             (0U)
+#define R_SCU_CMD_ROUTE_CMDIN0_Msk             (0xFUL << 0)
+
+#define R_SCU_CMD_ROUTE_CMDIN1_Pos             (4U)
+#define R_SCU_CMD_ROUTE_CMDIN1_Msk             (0xFUL << 4)
+
+#define R_SCU_CMD_ROUTE_CMDIN2_Pos             (8U)
+#define R_SCU_CMD_ROUTE_CMDIN2_Msk             (0xFUL << 8)
+
+#define R_SCU_CMD_ROUTE_CMDIN3_Pos             (12U)
+#define R_SCU_CMD_ROUTE_CMDIN3_Msk             (0xFUL << 12)
+
+#define R_SCU_CMD_ROUTE_CASE_Pos               (16U)
+#define R_SCU_CMD_ROUTE_CASE_Msk               (0x7UL << 16)
+
+#define R_SCU_CMD_ROUTE_SYNCO_SRC_Pos          (24U)
+#define R_SCU_CMD_ROUTE_SYNCO_SRC_Msk          (0xFUL << 24)
+
+#define R_SCU_CMD_ROUTE_SYNCO_EN_Pos           (28U)
+#define R_SCU_CMD_ROUTE_SYNCO_EN_Msk           (1UL << 28)
+
+/* CMD status */
+
+#define R_SCU_CMD_STATUS_OUTPUT_OF_Pos         (16U)
+#define R_SCU_CMD_STATUS_OUTPUT_OF_Msk         (1UL << 16)
+
+/* CTU */
+
+#define R_SCU_CTU_SCMDR_SCMD_Pos              (0U)
+#define R_SCU_CTU_SCMDR_SCMD_Msk              (0x7UL << 0)
+
+#define R_SCU_CTU_SCMD_NONE                    (0U)
+#define R_SCU_CTU_SCMD_ROW0                    (1U)
+#define R_SCU_CTU_SCMD_ROW0_TO_1               (2U)
+#define R_SCU_CTU_SCMD_ROW0_TO_2               (3U)
+#define R_SCU_CTU_SCMD_ROW0_TO_3               (4U)
+
+#define R_SCU_CTU_CPMDR_SELOT_Pos(channel) \
+    (28U - ((uint32_t) (channel) * 4U))
+
+#define R_SCU_CTU_CPMDR_SELOT_Msk(channel) \
+    (0xFUL << R_SCU_CTU_CPMDR_SELOT_Pos(channel))
+
+#define R_SCU_CTU_SELOT_DEFAULT                (0x0U)
+#define R_SCU_CTU_SELOT_INPUT0                 (0x1U)
+#define R_SCU_CTU_SELOT_INPUT1                 (0x2U)
+#define R_SCU_CTU_SELOT_INPUT2                 (0x3U)
+#define R_SCU_CTU_SELOT_INPUT3                 (0x4U)
+#define R_SCU_CTU_SELOT_INPUT4                 (0x5U)
+#define R_SCU_CTU_SELOT_INPUT5                 (0x6U)
+#define R_SCU_CTU_SELOT_INPUT6                 (0x7U)
+#define R_SCU_CTU_SELOT_INPUT7                 (0x8U)
+#define R_SCU_CTU_SELOT_MATRIX_ROW0            (0x9U)
+#define R_SCU_CTU_SELOT_MATRIX_ROW1            (0xAU)
+#define R_SCU_CTU_SELOT_MATRIX_ROW2            (0xBU)
+#define R_SCU_CTU_SELOT_MATRIX_ROW3            (0xCU)
+
+#define R_SCU_CTU_SV_VALUE_Pos                 (0U)
+#define R_SCU_CTU_SV_VALUE_Msk                 (0x00FFFFFFUL)
+
+/* MIX */
+
+#define R_SCU_MIX_MIXMR_MIXMODE_Pos           (0U)
+#define R_SCU_MIX_MIXMR_MIXMODE_Msk           (1UL << 0)
+
+#define R_SCU_MIX_MVPDR_MXPDDW_Pos            (0U)
+#define R_SCU_MIX_MVPDR_MXPDDW_Msk            (0xFUL << 0)
+
+#define R_SCU_MIX_MVPDR_MXPDUP_Pos            (8U)
+#define R_SCU_MIX_MVPDR_MXPDUP_Msk            (0xFUL << 8)
+
+#define R_SCU_MIX_MDB_VALUE_Pos               (0U)
+#define R_SCU_MIX_MDB_VALUE_Msk               (0x3FFUL << 0)
+
+#define R_SCU_MIX_MDBER_MIXDBEN_Pos           (0U)
+#define R_SCU_MIX_MDBER_MIXDBEN_Msk           (1UL << 0)
+
+#define R_SCU_MIX_MIXSR_MRPSTS_Pos            (0U)
+#define R_SCU_MIX_MIXSR_MRPSTS_Msk            (0x3UL << 0)
+
+/* DVC control */
+
+#define R_SCU_DVC_DVUCR_ZCMD_Pos              (0U)
+#define R_SCU_DVC_DVUCR_ZCMD_Msk              (1UL << 0)
+
+#define R_SCU_DVC_DVUCR_VRMD_Pos              (4U)
+#define R_SCU_DVC_DVUCR_VRMD_Msk              (1UL << 4)
+
+#define R_SCU_DVC_DVUCR_VVMD_Pos              (8U)
+#define R_SCU_DVC_DVUCR_VVMD_Msk              (1UL << 8)
+
+#define R_SCU_DVC_CHANNEL_ENABLE_Msk(channel) \
+    (1UL << (uint32_t) (channel))
+
+#define R_SCU_DVC_CHANNEL_ALL_Msk             (0xFFUL)
+
+/* DVC ramp */
+
+#define R_SCU_DVC_VRPDR_VRPDDW_Pos            (0U)
+#define R_SCU_DVC_VRPDR_VRPDDW_Msk            (0x1FUL << 0)
+
+#define R_SCU_DVC_VRPDR_VRPDUP_Pos            (8U)
+#define R_SCU_DVC_VRPDR_VRPDUP_Msk            (0x1FUL << 8)
+
+#define R_SCU_DVC_VRDBR_VRDB_Pos              (0U)
+#define R_SCU_DVC_VRDBR_VRDB_Msk              (0x3FFUL << 0)
+
+#define R_SCU_DVC_VRWTR_VRWT_Pos              (0U)
+#define R_SCU_DVC_VRWTR_VRWT_Msk              (0x00FFFFFFUL)
+
+/* DVC volume */
+
+#define R_SCU_DVC_VOL_VALUE_Pos               (0U)
+#define R_SCU_DVC_VOL_VALUE_Msk               (0x007FFFFFUL)
+
+#define R_SCU_DVC_VOL_SIGN_Pos                (23U)
+#define R_SCU_DVC_VOL_SIGN_Msk                (1UL << 23)
+
+#define R_SCU_DVC_VOL_MUTE                    (0x00000000UL)
+#define R_SCU_DVC_VOL_0DB                     (0x00100000UL)
+#define R_SCU_DVC_VOL_MAX                     (0x007FFFFFUL)
+
+/* DVC enable/bypass */
+
+#define R_SCU_DVC_DVUER_DVCEN_Pos            (0U)
+#define R_SCU_DVC_DVUER_DVCEN_Msk            (1UL << 0)
+
+#define R_SCU_DVC_DVUCR2_BYPASS_Pos          (0U)
+#define R_SCU_DVC_DVUCR2_BYPASS_Msk          (1UL << 0)
+
+/* DVC status */
+
+#define R_SCU_DVC_DVUSR_VRSTS_Pos            (0U)
+#define R_SCU_DVC_DVUSR_VRSTS_Msk            (0x7UL << 0)
+
+#define R_SCU_DVC_DVUSR_VRSTS_MUTE_Msk       (1UL << 3)
+#define R_SCU_DVC_DVUSR_VRSTS_LEVEL_Msk      (1UL << 4)
+
+#define R_SCU_DVC_DVUSR_ZSTS_Pos(channel) \
+    (16U + (uint32_t) (channel))
+
+#define R_SCU_DVC_DVUSR_ZSTS_CH_Msk(channel) \
+    (1UL << R_SCU_DVC_DVUSR_ZSTS_Pos(channel))
+
+#define R_SCU_DVC_DVUSR_ALLZSTS_Msk          (1UL << 24)
+
+/* SRC STATUS0 implemented bits. */
+#define R_SCU_SRC_STATUS0_VALID_Msk          \
+    (R_SCU_SRC_STATUS0_OUTPUT_OF_Msk |       \
+     R_SCU_SRC_STATUS0_INPUT_UF_Msk)
+
+/* SRC STATUS1 implemented bits. */
+#define R_SCU_SRC_STATUS1_VALID_Msk          \
+    (R_SCU_SRC_STATUS1_INPUT_OF_Msk |        \
+     R_SCU_SRC_STATUS1_OUTPUT_UF_Msk)
+
+/* CMD SYSTEM_STATUS implemented bits. */
+#define R_SCU_CMD_SYSTEM_STATUS_VALID_Msk    \
+    (R_SCU_CMD_STATUS_OUTPUT_OF_Msk)
+
+/*
+ * DVC DVUSR implemented bits:
+ * [24]    ALLZSTS
+ * [23:16] ZSTS[7:0]
+ * [4]     VRSTS_LEVEL
+ * [3]     VRSTS_MUTE
+ * [2:0]   VRSTS
+ */
+#define R_SCU_DVC_DVUSR_ZSTS_Msk             (0x00FF0000UL)
+#define R_SCU_DVC_DVUSR_VALID_Msk            \
+    (R_SCU_DVC_DVUSR_ALLZSTS_Msk |           \
+     R_SCU_DVC_DVUSR_ZSTS_Msk |              \
+     R_SCU_DVC_DVUSR_VRSTS_LEVEL_Msk |       \
+     R_SCU_DVC_DVUSR_VRSTS_MUTE_Msk |        \
+     R_SCU_DVC_DVUSR_VRSTS_Msk)
+
+/*
+ * DVC DVIER implemented bits. DVIER enables the interrupt of the matching DVUSR status bit:
+ * ZSTS[7:0] and ALLZSTS (zero cross mute), VRSTS_LEVEL and VRSTS_MUTE (volume ramp).
+ */
+#define R_SCU_DVC_DVIER_ZERO_CROSS_Msk       \
+    (R_SCU_DVC_DVUSR_ZSTS_Msk | R_SCU_DVC_DVUSR_ALLZSTS_Msk)
+#define R_SCU_DVC_DVIER_RAMP_LEVEL_Msk       (R_SCU_DVC_DVUSR_VRSTS_LEVEL_Msk)
+#define R_SCU_DVC_DVIER_RAMP_MUTE_Msk        (R_SCU_DVC_DVUSR_VRSTS_MUTE_Msk)
+#define R_SCU_DVC_DVIER_VALID_Msk            \
+    (R_SCU_DVC_DVIER_ZERO_CROSS_Msk |        \
+     R_SCU_DVC_DVIER_RAMP_LEVEL_Msk |        \
+     R_SCU_DVC_DVIER_RAMP_MUTE_Msk)
+
+/* MIX MIXSR implemented bits. */
+#define R_SCU_MIX_MIXSR_VALID_Msk            \
+    (R_SCU_MIX_MIXSR_MRPSTS_Msk)
+
 #ifdef __cplusplus
 }
 #endif

@@ -28,8 +28,10 @@ endif()
 if(CONFIG_USE_RCARSOC_DRV_OSTM
    OR CONFIG_USE_RCARSOC_DRV_ECM
    OR CONFIG_USE_RCARSOC_DRV_TAUD
-   OR CONFIG_USE_RCARSOC_DRV_CRC)
+   OR CONFIG_USE_RCARSOC_DRV_CRC
+   OR CONFIG_USE_RCARSOC_DRV_SCU)
 	zephyr_library_sources(
+		fsp/src/bsp/mcu/all/bsp_delay.c
 		fsp/src/bsp/mcu/all/bsp_irq.c)
 
 	zephyr_include_directories(
@@ -57,3 +59,4 @@ zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_OSTM fsp/src/r_ostm/r_ostm.c
 zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_ECM fsp/src/r_ecm/r_ecm.c)
 zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_TAUD fsp/src/r_taud/r_taud.c)
 zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_CRC fsp/src/r_crc/r_crc.c)
+zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_SCU fsp/src/r_scu/r_scu.c)
