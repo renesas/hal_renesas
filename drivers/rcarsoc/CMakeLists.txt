@@ -46,6 +46,13 @@ if(CONFIG_USE_RCARSOC_DRV_OSTM
 	zephyr_library_sources(fsp/src/bsp/mcu/all/bsp_irq.c)
 endif()
 
+if(CONFIG_USE_RCARSOC_DRV_UCIE)
+	zephyr_library_sources(drv/src/ucie/uciedrv.c)
+	zephyr_include_directories(drv/src/ucie)
+	# UCIe PHY version of the chip, selects the rcar_ucie_vXXX register headers
+	zephyr_library_compile_definitions_ifdef(CONFIG_SOC_R8A78000_R52 RCAR_UCIE_V100)
+endif()
+
 zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_OSTM fsp/src/r_ostm/r_ostm.c)
 zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_ECM fsp/src/r_ecm/r_ecm.c)
 zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_TAUD fsp/src/r_taud/r_taud.c)
