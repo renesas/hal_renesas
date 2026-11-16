@@ -190,11 +190,6 @@ zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_PIC
 	fsp/src/r_pic/r_pic.c
 )
 
-# PSI5
-zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_PSI5
-	fsp/src/r_psi5/r_psi5.c
-)
-
 # TAUD_THREE_PHASE
 zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_TAUD_THREE_PHASE
 	fsp/src/r_taud_three_phase/r_taud_three_phase.c
