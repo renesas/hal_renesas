@@ -232,6 +232,10 @@ zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_TAPA
 zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_TAUD
 	fsp/src/r_taud/r_taud.c)
 
+# VMON
+zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_VMON
+	fsp/src/r_vmon/r_vmon.c)
+
 # WDT
 zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_WDT
 	fsp/src/r_wdt/r_wdt.c)
