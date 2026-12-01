@@ -25,7 +25,10 @@ if(CONFIG_USE_RCARSOC_DRV_WATCHDOG)
 	zephyr_include_directories(drv/inc/watchdog)
 endif()
 
-if(CONFIG_USE_RCARSOC_DRV_OSTM OR CONFIG_USE_RCARSOC_DRV_ECM)
+if(CONFIG_USE_RCARSOC_DRV_OSTM OR CONFIG_USE_RCARSOC_DRV_ECM OR CONFIG_USE_RCARSOC_DRV_TAUD)
+	zephyr_library_sources(
+		fsp/src/bsp/mcu/all/bsp_irq.c)
+
 	zephyr_include_directories(
 		fsp/inc
 		fsp/inc/api
@@ -42,3 +45,4 @@ endif()
 
 zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_OSTM fsp/src/r_ostm/r_ostm.c)
 zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_ECM fsp/src/r_ecm/r_ecm.c)
+zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_TAUD fsp/src/r_taud/r_taud.c)

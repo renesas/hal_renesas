@@ -37,6 +37,17 @@ extern "C" {
 /** Index of the last ECM register bank. */
 #define BSP_FEATURE_ECM_INSTANCE               (63U)
 
+/***********************************************************************************************************************
+ * TAUD
+ **********************************************************************************************************************/
+#define BSP_FEATURE_TAUD_MAX_UNIT              (2U)
+
+/* TAUDnTTINm inputs are grounded on X5H. */
+#define BSP_FEATURE_TAUD_HAS_EXTERNAL_INPUT    (0U)
+
+/* Bit n corresponds to taud_function_t value n */
+#define BSP_FEATURE_TAUD_SUPPORTED_FUNCTION_MASK    (0xF10C60F1U)
+
 #ifdef __cplusplus
 }
 #endif
