@@ -6,12 +6,22 @@
 #ifndef BSP_MCU_DEVICE_PN_CFG_U2C8_H_
 #define BSP_MCU_DEVICE_PN_CFG_U2C8_H_
 
+#if defined(CONFIG_SOC_R7F702Z32AFDBF_C)
+#ifndef BSP_MCU_R7F702Z32AFDBF_C
+ #define BSP_MCU_R7F702Z32AFDBF_C             (1)
+#endif
+
+#ifndef BSP_MCU_R7F702Z32A
+ #define BSP_MCU_R7F702Z32A                   (1)
+#endif
+#else
 #ifndef BSP_MCU_R7F702600AFABB_C
  #define BSP_MCU_R7F702600AFABB_C             (1)
 #endif
 
 #ifndef BSP_MCU_R7F702600A
  #define BSP_MCU_R7F702600A                   (1)
+#endif
 #endif
 
 #ifndef BSP_CODE_FLASH_SIZE_BYTES
@@ -35,7 +45,11 @@
 #endif
 
 #ifndef BSP_PACKAGE_PINS
+#if defined(CONFIG_SOC_R7F702Z32AFDBF_C)
+ #define BSP_PACKAGE_PINS                             (404)
+#else
  #define BSP_PACKAGE_PINS                             (292)
+#endif
 #endif
 
 #ifndef BSP_GUARD_INTC1_LRAM_PE0_WRITE_PROTECTION

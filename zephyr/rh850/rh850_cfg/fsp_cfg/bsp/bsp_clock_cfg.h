@@ -305,7 +305,7 @@
  #include "bsp_clock_cfg_u2b12e.h"
 #elif defined(CONFIG_SOC_R7F7025DXFABB_C)
  #include "bsp_clock_cfg_u2b6e.h"
-#elif defined(CONFIG_SOC_R7F702600AFABB_C)
+#elif defined(CONFIG_SOC_R7F702600AFABB_C) || defined(CONFIG_SOC_R7F702Z32AFDBF_C)
  #include "bsp_clock_cfg_u2c8.h"
 #elif defined(CONFIG_SOC_R7F702606AFABB_C) || defined(CONFIG_SOC_R7F702616AFABB_C) || defined(CONFIG_SOC_R7F702613AFABB_C) \
     || defined(CONFIG_SOC_R7F702606AFAFB_C)  || defined(CONFIG_SOC_R7F702606AFAFM_C)  || defined(CONFIG_SOC_R7F702616AFAFM_C) \

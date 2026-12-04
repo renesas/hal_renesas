@@ -75,7 +75,7 @@ elseif(CONFIG_SOC_R7F70254XFABG_C
 
 	zephyr_include_directories(fsp/src/bsp/mcu/${CONFIG_SOC_SERIES}/rh850u2b10)
 
-elseif(CONFIG_SOC_R7F702600AFABB_C)
+elseif(CONFIG_SOC_R7F702600AFABB_C OR CONFIG_SOC_R7F702Z32AFDBF_C)
 
 	zephyr_include_directories(fsp/src/bsp/mcu/${CONFIG_SOC_SERIES}/rh850u2c8)
 
