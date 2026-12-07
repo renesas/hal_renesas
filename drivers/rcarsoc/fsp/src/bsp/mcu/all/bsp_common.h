@@ -37,6 +37,12 @@ FSP_HEADER
  * Macro definitions
  **********************************************************************************************************************/
 
+/** Indicates that the interrupt is disabled or unavailable. */
+#define BSP_IRQ_DISABLED    (0xFFU)
+
+/** Requested IRQ vector is not defined in this system. */
+#define FSP_INVALID_VECTOR    ((IRQn_Type) FSP_IRQn_NONE)
+
 /** Macro to log and return error without an assertion. */
 #ifndef FSP_RETURN
  #define FSP_RETURN(err)    FSP_ERROR_LOG((err)); \
