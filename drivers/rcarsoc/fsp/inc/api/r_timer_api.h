@@ -301,7 +301,7 @@ typedef struct st_timer_api
      *                                       Callback arguments allocated here are only valid during the callback.
      */
     fsp_err_t (* callbackSet)(timer_ctrl_t * const p_ctrl, void (* p_callback)(timer_callback_args_t *),
-                              void const * const p_context, timer_callback_args_t * const p_callback_memory);
+                              void * const p_context, timer_callback_args_t * const p_callback_memory);
 
     /** Allows driver to be reconfigured and may reduce power consumption.
      *

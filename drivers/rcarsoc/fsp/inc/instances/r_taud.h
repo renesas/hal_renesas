@@ -423,7 +423,7 @@ fsp_err_t R_TAUD_Reset(timer_ctrl_t * const p_ctrl);
 fsp_err_t R_TAUD_PeriodSet(timer_ctrl_t * const p_ctrl, uint32_t const period);
 fsp_err_t R_TAUD_CallbackSet(timer_ctrl_t * const          p_api_ctrl,
                              void (                      * p_callback)(timer_callback_args_t * p_args),
-                             void const * const            p_context,
+                             void * const                  p_context,
                              timer_callback_args_t * const p_callback_memory);
 fsp_err_t R_TAUD_DutyCycleSet(timer_ctrl_t * const p_ctrl, uint32_t const duty_cycle_counts, uint32_t const pin);
 fsp_err_t R_TAUD_PulseOutputDelay(timer_ctrl_t * const p_ctrl, uint32_t const delay_counts);

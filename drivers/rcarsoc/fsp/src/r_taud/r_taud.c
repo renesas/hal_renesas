@@ -445,7 +445,7 @@ fsp_err_t R_TAUD_Disable (timer_ctrl_t * const p_ctrl) /* PRQA S 1505, 3673 # Ad
  **********************************************************************************************************************/
 fsp_err_t R_TAUD_CallbackSet (timer_ctrl_t * const          p_api_ctrl, /* PRQA S 1505 # Advisory R-8.7 */
                               void (                      * p_callback)(timer_callback_args_t * p_args),
-                              void const * const            p_context,
+                              void * const                  p_context,
                               timer_callback_args_t * const p_callback_memory)
 {
     taud_instance_ctrl_t * p_ctrl = (taud_instance_ctrl_t *) p_api_ctrl; /* PRQA S 0316 # Advisory R-11.5 */
