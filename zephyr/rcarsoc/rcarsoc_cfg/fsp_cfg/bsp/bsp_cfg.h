@@ -11,6 +11,8 @@
 #ifndef BSP_CFG_H
 #define BSP_CFG_H
 
+#include "bsp_mcu_family_cfg.h"
+
 #ifndef BSP_API_OVERRIDE
  #define BSP_API_OVERRIDE                 "bsp_api_override.h"
 #endif

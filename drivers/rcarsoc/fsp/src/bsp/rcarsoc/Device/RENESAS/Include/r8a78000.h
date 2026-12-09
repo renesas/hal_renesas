@@ -29,6 +29,17 @@ extern "C" {
  **********************************************************************************************************************/
 
 /* Base addresses taken from the X5H hardware manual */
+#define R_KCRC0_BASE    (0x19100000UL)
+#define R_KCRC1_BASE    (0x19110000UL)
+#define R_KCRC2_BASE    (0x19120000UL)
+#define R_KCRC3_BASE    (0x19130000UL)
+#define R_KCRC4_BASE    (0x19140000UL)
+#define R_KCRC5_BASE    (0x19150000UL)
+#define R_KCRC6_BASE    (0x19160000UL)
+#define R_KCRC7_BASE    (0x19170000UL)
+#define R_KCRC8_BASE    (0x19180000UL)
+#define R_KCRC9_BASE    (0x19190000UL)
+#define R_KCRC10_BASE   (0x191A0000UL)
 #define R_OSTM0_BASE    (0x1C060000UL)     /*!< OSTM channel 0 base */
 #define R_OSTM1_BASE    (0x1C061000UL)     /*!< OSTM channel 1 base */
 #define R_OSTM2_BASE    (0x1C062000UL)     /*!< OSTM channel 2 base */
@@ -946,6 +957,20 @@ typedef struct
 #define R_TAUD0    ((R_TAUD_Type *) R_TAUD0_BASE)
 #define R_TAUD1    ((R_TAUD_Type *) R_TAUD1_BASE)
 
+typedef struct                             /*!< KCRC structure (size 0xB4) */
+{
+    __IOM uint32_t DIN;
+    __IM uint32_t RESERVED0[31];
+    __IOM uint32_t DOUT;
+    __IM uint32_t RESERVED1[3];
+    __IOM uint32_t CTL;
+    __IM uint32_t RESERVED2[3];
+    __IOM uint32_t POLY;
+    __IM uint32_t RESERVED3[3];
+    __IOM uint32_t XOR;
+} R_KCRC_Type;                            /*!< Size = 180 (0xB4)                                         */
+
+
 /***********************************************************************************************************************
  * Bitfield masks
  **********************************************************************************************************************/
@@ -956,6 +981,22 @@ typedef struct
 
 #define R_ECM0_SAFCTLR_DBGEN_Msk              (0x80000000UL)
 #define R_ECM0_SAFCTLR_REGSEL_Msk             (0x0000003FUL)
+
+/* =========================================================================================================================== */
+/* ================                                           R_CRC                                           ================ */
+/* =========================================================================================================================== */
+
+/* ========================================================   CTL   ========================================================= */
+#define R_KCRC_CTL_PSIZE_Pos             (16UL)         /*!< PSIZE (Bit 16)                                        */
+#define R_KCRC_CTL_PSIZE_Msk             (0x1F0000UL)   /*!< PSIZE (Bitfield-Mask: 0x1F)                           */
+#define R_KCRC_CTL_CMD0_Pos              (8UL)          /*!< CMD0 (Bit 8)                                          */
+#define R_KCRC_CTL_CMD0_Msk              (0x100UL)      /*!< CMD0 (Bitfield-Mask: 0x01)                            */
+#define R_KCRC_CTL_CMD1_Pos              (5UL)          /*!< CMD1 (Bit 5)                                          */
+#define R_KCRC_CTL_CMD1_Msk              (0x20UL)       /*!< CMD1 (Bitfield-Mask: 0x01)                            */
+#define R_KCRC_CTL_CMD2_Pos              (4UL)          /*!< CMD2 (Bit 4)                                          */
+#define R_KCRC_CTL_CMD2_Msk              (0x10UL)       /*!< CMD2 (Bitfield-Mask: 0x01)                            */
+#define R_KCRC_CTL_DW_Pos                (0UL)          /*!< DW (Bit 0)                                            */
+#define R_KCRC_CTL_DW_Msk                (0x7UL)        /*!< DW (Bitfield-Mask: 0x07)                              */
 
 #ifdef __cplusplus
 }
