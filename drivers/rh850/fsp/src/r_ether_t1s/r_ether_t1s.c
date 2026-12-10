@@ -119,7 +119,7 @@
 #define ETH_DESCR_TAG_MASK                   (0x000003FFUL)
 
 /* Check whehter a address has the multicast bit */
-#define ETH_CHECK_MULTICAST(addr)    ((addr).h32 & 0x01000000UL) /* PRQA S 1534 # Rule-2.5 */
+#define ETH_CHECK_MULTICAST(addr)    ((addr).h32 & 0x01000000UL) /* PRQA S 1534,3472 # Advisory R-2.5, Advisory D-4.9 */
 
 #define ETH_SRC_DST_ADDRESS_SIZE             (12UL)
 #define ETHER_T1S_ADDRESS_SIZE               (6UL)
@@ -130,7 +130,6 @@
 #define ETH_ETNF_ECMR_RE                     (0x00000040UL)
 #define ETH_MACADDR_SIZE                     (6UL)
 #define ETH_RX_DPTR_OFFSET                   (2UL)
-#define ETH_TIMEOUT_COUNT                    ((uint32_t) 63158)
 #define ETHER_T1S_SRC_MACADDR_LEN            (6U)
 #define ETHER_T1S_TYPECAST_HEADER_TAG        (0x3FFU)
 #define ETHER_T1S_TYPECAST_HEADER_DIE        (0xFU)
@@ -230,13 +229,15 @@
 #define ETH_ETNF_SEARCH_MSB_1(val)    (SCH1R(val) - 1U) /* PRQA S 3472 # Advisory D-4.9 */
 
 /* Timestamp register mask */
-#define ETH_TIS_TFUF_MASK              0x00000100U
+#define ETH_TIS_TFUF_MASK               0x00000100U
 
 /* Stream queue index */
-#define ETH_T1S_MIN_STREAM_QUEUE_ID    2UL
-#define ETH_T1S_MAX_STREAM_QUEUE_ID    17UL
+#if (ETHER_T1S_CFG_STREAM_FILTERING) && (ETHER_T1S_CFG_PARAM_CHECKING_ENABLE)
+ #define ETH_T1S_MIN_STREAM_QUEUE_ID    2UL
+ #define ETH_T1S_MAX_STREAM_QUEUE_ID    17UL
+#endif
 
-#define ETHER_T1S_MAX_TX_PRIORITY      (3U)
+#define ETHER_T1S_MAX_TX_PRIORITY       (3U)
 
 /*******************************************************************************************************************//**
  * Private global variables
@@ -415,15 +416,16 @@ const ether_api_t g_ether_t1s_on_ether_t1s =      /* PRQA S 1502 # Advisory R-2.
  * @retval  FSP_ERR_INVALID_POINTER                 Pointer points to invalid memory location.
  * @retval  FSP_ERR_ALREADY_OPEN                    Requested channel is already open in a different configuration.
  * @retval  FSP_ERR_INVALID_CHANNEL                 Selected channel does not exist.
- * @retval  FSP_ERR_ETHER_ERROR_PHY_COMMUNICATION   Initialization of PHY-LSI failed.
  * @retval  FSP_ERR_ETHER_PHY_ERROR_LINK            Initialization of PHY-LSI failed.
  * @retval  FSP_ERR_TIMEOUT                         PHY-LSI Reset wait timeout.
+ * @retval  FSP_ERR_NOT_INITIALIZED                 Hardware initialization (ETNF mode transition) failed.
  **********************************************************************************************************************/
 fsp_err_t R_ETHER_T1S_Open (ether_ctrl_t * const p_ctrl, ether_cfg_t const * const p_cfg) /* PRQA S 1505 # Advisory R-8.7 */
 {
     volatile fsp_err_t          err             = FSP_SUCCESS;
     ether_t1s_instance_ctrl_t * p_instance_ctrl = (ether_t1s_instance_ctrl_t *) p_ctrl;   /* PRQA S 0316 # Advisory R-11.5 */
-    fsp_err_t phy_ret;
+    fsp_err_t      phy_ret;
+    ether_t1s_type result;
 
     /*Initialize controller index*/
     uint8_t ctrl_idx = ETHER_T1S_INIT_CONTROLLER_INDEX;
@@ -463,62 +465,63 @@ fsp_err_t R_ETHER_T1S_Open (ether_ctrl_t * const p_ctrl, ether_cfg_t const * con
     r_ether_t1s_initialize_buffer(ctrl_idx);
 
     /* Invoke r_ether_t1s_hw_init to initialize the Ethernet Driver */
-    (void) r_ether_t1s_hw_init(p_instance_ctrl, ctrl_idx);
+    result = r_ether_t1s_hw_init(p_instance_ctrl, ctrl_idx);
 
-    /* Sets the physical source address used by the indexed controller */
-    r_ether_t1s_set_phys_addr(ctrl_idx, p_instance_ctrl->p_ether_cfg->p_mac_address);
-
-    /* Configure T1S control register */
-    p_instance_ctrl->p_reg_selb_etnf0->T1SCTL0 =                                                       /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                                 (uint32_t) (((uint32_t) p_extend->pma_type <<
-                                                              ETH_T1SCTL0_PMA_CFG_POS) |               /* Configures the PMA */
-                                                             ((uint32_t) p_extend->mdio_interface_type <<
-                                                              ETH_T1SCTL0_MDIO_SHARE_POS) |            /* Configures the MDIO interface */
-                                                             (uint32_t) p_extend->mdio_slave_address); /* Address of the MDIO slave module (PHY MDIO address) */
-    /* Software reset the PHY */
-    phy_ret = p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_api->open(
-        p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_ctrl,
-        p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_cfg);
-
-#if !ETHER_PHY_CFG_INIT_PHY_LSI_AUTOMATIC /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
-    /* Initialize the PHY */
-    if (FSP_SUCCESS == phy_ret)
+    if (ETHER_T1S_OK == result)
     {
-        phy_ret = p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_api->chipInit(
+        /* Sets the physical source address used by the indexed controller */
+        r_ether_t1s_set_phys_addr(ctrl_idx, p_instance_ctrl->p_ether_cfg->p_mac_address);
+
+        /* Configure T1S control register */
+        p_instance_ctrl->p_reg_selb_etnf0->T1SCTL0 =                                                       /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                                     (uint32_t) (((uint32_t) p_extend->pma_type <<
+                                                                  ETH_T1SCTL0_PMA_CFG_POS) |               /* Configures the PMA */
+                                                                 ((uint32_t) p_extend->mdio_interface_type <<
+                                                                  ETH_T1SCTL0_MDIO_SHARE_POS) |            /* Configures the MDIO interface */
+                                                                 (uint32_t) p_extend->mdio_slave_address); /* Address of the MDIO slave module (PHY MDIO address) */
+
+        /* Software reset the PHY */
+        phy_ret = p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_api->open(
             p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_ctrl,
             p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_cfg);
-    }
-#endif
-    if (FSP_SUCCESS == phy_ret)
-    {
-        /* Start open Ethernet T1S */
-        p_instance_ctrl->open = ETHER_T1S_OPEN;
-        err = FSP_SUCCESS;
-    }
-    else
-    {
-        if (FSP_ERR_ETHER_PHY_ERROR_LINK == phy_ret)
+
+#if !ETHER_PHY_CFG_INIT_PHY_LSI_AUTOMATIC /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
+        /* Initialize the PHY */
+        if (FSP_SUCCESS == phy_ret)
         {
-            err = FSP_ERR_ETHER_ERROR_PHY_COMMUNICATION;
+            phy_ret = p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_api->chipInit(
+                p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_ctrl,
+                p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_cfg);
+        }
+#endif
+        if (FSP_SUCCESS == phy_ret)
+        {
+            /* Start open Ethernet T1S */
+            p_instance_ctrl->open = ETHER_T1S_OPEN;
+            err = FSP_SUCCESS;
         }
         else
         {
             err = phy_ret;
         }
-    }
 
-    /* Configure frame filter add addition multicast address for this controller to listen to */
+        /* Configure frame filter add addition multicast address for this controller to listen to */
 #if (ETHER_T1S_CFG_UPDATE_PHYS_ADDR_FILTER)
-    for (uint8_t index_addr_filter = 0;
-         index_addr_filter < p_extend->number_of_addr_filter;
-         index_addr_filter++)
-    {
-        (void) r_ether_t1s_update_phys_addr_filter(ctrl_idx,
-                                                   &(p_extend->p_mac_address_filter)[index_addr_filter *
-                                                                                     ETHER_T1S_ADDRESS_SIZE],
-                                                   p_extend->ether_t1s_filter_action_type);
-    }
+        for (uint8_t index_addr_filter = 0;
+             index_addr_filter < p_extend->number_of_addr_filter;
+             index_addr_filter++)
+        {
+            (void) r_ether_t1s_update_phys_addr_filter(ctrl_idx,
+                                                       &(p_extend->p_mac_address_filter)[index_addr_filter *
+                                                                                         ETHER_T1S_ADDRESS_SIZE],
+                                                       p_extend->ether_t1s_filter_action_type);
+        }
 #endif
+    }
+    else
+    {
+        err = FSP_ERR_NOT_INITIALIZED;
+    }
 
     return err;
 }
@@ -1608,16 +1611,18 @@ static ether_t1s_type r_ether_t1s_hw_etnf_operation_mode_change (ether_t1s_insta
     ether_t1s_tick_type time_out_count_elap;
 
     time_tut_count_init = 0U;
+    time_out_count_elap = 0U;
     result              = ETHER_T1S_OK;
     if (g_ether_t1s_ctrl_stat[ctrl_idx].hw_stat_etnf.dev_status != len_mode)
     {
         reg_val = p_ctrl->p_reg_etnf0->CCC & ~ETH_ETNF_CCC_OPC_MASK; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
         p_ctrl->p_reg_etnf0->CCC = reg_val | (uint32_t) len_mode;    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
+        time_out_count_elap = 0U;
         (void) r_ether_t1s_get_counter_value(&time_tut_count_init);
         do
         {
-            time_out_count_elap = r_ether_t1s_get_time_out_value(&time_tut_count_init);
+            time_out_count_elap = time_out_count_elap + r_ether_t1s_get_time_out_value(&time_tut_count_init);
             reg_val             = p_ctrl->p_reg_etnf0->CSR & ETH_ETNF_CSR_OPS; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
         } while ((reg_val != (1UL << (uint32_t) len_mode)) && (time_out_count_elap <= ETHER_T1S_TIMEOUT_COUNT));
 
@@ -1929,24 +1934,10 @@ static void r_ether_t1s_write_into_sfp_reg (ether_t1s_instance_ctrl_t * p_ctrl, 
                 break;
             }
 
-            case 1:
-            {
-                p_ctrl->p_reg_etnf0->SFP1 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP2 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
             case 2:
             {
                 p_ctrl->p_reg_etnf0->SFP2 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 p_ctrl->p_reg_etnf0->SFP3 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
-            case 3:
-            {
-                p_ctrl->p_reg_etnf0->SFP3 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP4 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 break;
             }
 
@@ -1957,24 +1948,10 @@ static void r_ether_t1s_write_into_sfp_reg (ether_t1s_instance_ctrl_t * p_ctrl, 
                 break;
             }
 
-            case 5:
-            {
-                p_ctrl->p_reg_etnf0->SFP5 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP6 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
             case 6:
             {
                 p_ctrl->p_reg_etnf0->SFP6 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 p_ctrl->p_reg_etnf0->SFP7 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
-            case 7:
-            {
-                p_ctrl->p_reg_etnf0->SFP7 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP8 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 break;
             }
 
@@ -1985,24 +1962,10 @@ static void r_ether_t1s_write_into_sfp_reg (ether_t1s_instance_ctrl_t * p_ctrl, 
                 break;
             }
 
-            case 9:
-            {
-                p_ctrl->p_reg_etnf0->SFP9  = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP10 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
             case 10:
             {
                 p_ctrl->p_reg_etnf0->SFP10 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 p_ctrl->p_reg_etnf0->SFP11 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
-            case 11:
-            {
-                p_ctrl->p_reg_etnf0->SFP11 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP12 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 break;
             }
 
@@ -2013,24 +1976,10 @@ static void r_ether_t1s_write_into_sfp_reg (ether_t1s_instance_ctrl_t * p_ctrl, 
                 break;
             }
 
-            case 13:
-            {
-                p_ctrl->p_reg_etnf0->SFP13 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP14 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
             case 14:
             {
                 p_ctrl->p_reg_etnf0->SFP14 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 p_ctrl->p_reg_etnf0->SFP15 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
-            case 15:
-            {
-                p_ctrl->p_reg_etnf0->SFP15 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP16 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 break;
             }
 
@@ -2041,24 +1990,10 @@ static void r_ether_t1s_write_into_sfp_reg (ether_t1s_instance_ctrl_t * p_ctrl, 
                 break;
             }
 
-            case 17:
-            {
-                p_ctrl->p_reg_etnf0->SFP17 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP18 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
             case 18:
             {
                 p_ctrl->p_reg_etnf0->SFP18 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 p_ctrl->p_reg_etnf0->SFP19 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
-            case 19:
-            {
-                p_ctrl->p_reg_etnf0->SFP19 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP20 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 break;
             }
 
@@ -2069,24 +2004,10 @@ static void r_ether_t1s_write_into_sfp_reg (ether_t1s_instance_ctrl_t * p_ctrl, 
                 break;
             }
 
-            case 21:
-            {
-                p_ctrl->p_reg_etnf0->SFP21 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP22 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
             case 22:
             {
                 p_ctrl->p_reg_etnf0->SFP22 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 p_ctrl->p_reg_etnf0->SFP23 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
-            case 23:
-            {
-                p_ctrl->p_reg_etnf0->SFP23 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP24 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 break;
             }
 
@@ -2097,13 +2018,6 @@ static void r_ether_t1s_write_into_sfp_reg (ether_t1s_instance_ctrl_t * p_ctrl, 
                 break;
             }
 
-            case 25:
-            {
-                p_ctrl->p_reg_etnf0->SFP25 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP26 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
             case 26:
             {
                 p_ctrl->p_reg_etnf0->SFP26 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
@@ -2111,24 +2025,10 @@ static void r_ether_t1s_write_into_sfp_reg (ether_t1s_instance_ctrl_t * p_ctrl, 
                 break;
             }
 
-            case 27:
-            {
-                p_ctrl->p_reg_etnf0->SFP27 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP28 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
             case 28:
             {
                 p_ctrl->p_reg_etnf0->SFP28 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 p_ctrl->p_reg_etnf0->SFP29 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                break;
-            }
-
-            case 29:
-            {
-                p_ctrl->p_reg_etnf0->SFP29 = val_low;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                p_ctrl->p_reg_etnf0->SFP30 = val_high; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 break;
             }
 
@@ -2337,44 +2237,51 @@ static ether_t1s_type r_ether_t1s_hw_init (ether_t1s_instance_ctrl_t * p_ctrl, u
     {
         p_ctrl->p_reg_etnf0->CCC |= ETH_ETNF_CCC_DTSR;                                                              /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
         time_tut_count_init       = 0U;
+        time_out_count_elap       = 0U;
         (void) r_ether_t1s_get_counter_value(&time_tut_count_init);
         do
         {
-            time_out_count_elap = r_ether_t1s_get_time_out_value(&time_tut_count_init);
+            time_out_count_elap = time_out_count_elap + r_ether_t1s_get_time_out_value(&time_tut_count_init);
             reg_val             = p_ctrl->p_reg_etnf0->CSR & ETH_ETNF_CSR_DTS; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
         } while ((reg_val != ETH_ETNF_CSR_DTS) && (time_out_count_elap <= ETHER_T1S_TIMEOUT_COUNT));
+
+        if (ETHER_T1S_TIMEOUT_COUNT < time_out_count_elap)
+        {
+            result = ETHER_T1S_NOT_OK;
+        }
     }
     else
     {
         /* HW UM does not require anything for transition from Operation mode to other than Reset mode. */
     }
 
+    if (ETHER_T1S_OK == result)
     {
         /* Initialize AVB DMAC Configuration Structure */
         r_ether_t1s_hw_etnf_dmac_struct_config(p_ctrl, ctrl_idx);
 
         /* Initialize Statistics */
 #if ((ETHER_T1S_CFG_GET_RX_STATS_API) || (ETHER_T1S_CFG_GET_TX_STATS_API)) /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.stats_broad_cast_pkts            = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts                    = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_octets                  = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_crc_align_errors        = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_under_size_pkts         = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_over_size_pkts          = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts64_octets           = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts65_to_127_octets    = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts128_to_255_octets   = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts256_to_511_octets   = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts512_to_1023_octets  = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts1024_to_1518_octets = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_unicast_frames                = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.tx_number_of_octets              = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.tx_nu_cast_pkts                  = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.tx_uni_cast_pkts                 = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.drop_pkt_crc   = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.under_size_pkt = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.over_size_pkt  = 0UL;
-        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.algnmt_err     = 0UL;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.stats_broad_cast_pkts            = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts                    = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_octets                  = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_crc_align_errors        = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_under_size_pkts         = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_over_size_pkts          = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts64_octets           = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts65_to_127_octets    = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts128_to_255_octets   = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts256_to_511_octets   = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts512_to_1023_octets  = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_stats_pkts1024_to_1518_octets = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_unicast_frames                = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.tx_number_of_octets              = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.tx_nu_cast_pkts                  = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.tx_uni_cast_pkts                 = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.drop_pkt_crc   = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.under_size_pkt = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.over_size_pkt  = 0U;
+        g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.algnmt_err     = 0U;
 #endif
 
         /* Change mode to ETH_RESET mode */
@@ -3588,7 +3495,7 @@ static ether_t1s_type r_ether_t1s_hw_enable_controller (ether_t1s_instance_ctrl_
         {
             time_out_count_elap = time_out_count_elap + r_ether_t1s_get_time_out_value(&time_out_count_init);
             increment_result    = r_ether_t1s_set_increment_time(p_ctrl, increment_value);
-        } while ((increment_result != ETHER_T1S_OK) && (time_out_count_elap <= ETH_TIMEOUT_COUNT));
+        } while ((increment_result != ETHER_T1S_OK) && (time_out_count_elap <= ETHER_T1S_TIMEOUT_COUNT));
         return_value |= increment_result;
 #endif
     }
@@ -3609,10 +3516,12 @@ static ether_t1s_type r_ether_t1s_hw_enable_controller (ether_t1s_instance_ctrl_
 static ether_t1s_type r_ether_t1s_hw_disable_controller (ether_t1s_instance_ctrl_t * p_ctrl, uint32_t ctrl_idx)
 {
     ether_t1s_type      error_value;
+    ether_t1s_type      wait_result = ETHER_T1S_OK;
     ether_t1s_tick_type time_out_count_init;
     ether_t1s_tick_type time_out_count_elap;
     uint32_t            reg_val;
 
+    time_out_count_elap = 0U;
     if (ETHER_T1S_OPERATION == g_ether_t1s_ctrl_stat[ctrl_idx].hw_stat_etnf.dev_status)
     {
         /* Disable the DMAC and MAC of Controller for pending Rx */
@@ -3620,45 +3529,69 @@ static ether_t1s_type r_ether_t1s_hw_disable_controller (ether_t1s_instance_ctrl
 
         /* Wait for completion of reception process */
         time_out_count_init = 0U;
+        time_out_count_elap = 0U;
         (void) r_ether_t1s_get_counter_value(&time_out_count_init);
         do
         {
-            time_out_count_elap = r_ether_t1s_get_time_out_value(&time_out_count_init);
+            time_out_count_elap = time_out_count_elap + r_ether_t1s_get_time_out_value(&time_out_count_init);
             reg_val             = p_ctrl->p_reg_etnf0->CSR & ETH_CSR_RPO_MASK; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-        } while ((reg_val != 0U) && (time_out_count_elap <= ETH_TIMEOUT_COUNT));
+        } while ((reg_val != 0U) && (time_out_count_elap <= ETHER_T1S_TIMEOUT_COUNT));
+
+        if (ETHER_T1S_TIMEOUT_COUNT < time_out_count_elap)
+        {
+            wait_result = ETHER_T1S_NOT_OK;
+        }
 
         /* Wait for completion of transmission request */
         time_out_count_init = 0U;
+        time_out_count_elap = 0U;
         (void) r_ether_t1s_get_counter_value(&time_out_count_init);
         do
         {
-            time_out_count_elap = r_ether_t1s_get_time_out_value(&time_out_count_init);
+            time_out_count_elap = time_out_count_elap + r_ether_t1s_get_time_out_value(&time_out_count_init);
             reg_val             = p_ctrl->p_reg_etnf0->TCCR & ETH_TCCR_TSRQX_MASK; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-        } while ((reg_val != 0U) && (time_out_count_elap <= ETH_TIMEOUT_COUNT));
+        } while ((reg_val != 0U) && (time_out_count_elap <= ETHER_T1S_TIMEOUT_COUNT));
+
+        if (ETHER_T1S_TIMEOUT_COUNT < time_out_count_elap)
+        {
+            wait_result = ETHER_T1S_NOT_OK;
+        }
 
         /* Wait for completion of transmission process */
         time_out_count_init = 0U;
+        time_out_count_elap = 0U;
         (void) r_ether_t1s_get_counter_value(&time_out_count_init);
         do
         {
-            time_out_count_elap = r_ether_t1s_get_time_out_value(&time_out_count_init);
+            time_out_count_elap = time_out_count_elap + r_ether_t1s_get_time_out_value(&time_out_count_init);
             reg_val             = p_ctrl->p_reg_etnf0->CSR & ETH_CSR_TPOX_MASK; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-        } while ((reg_val != 0UL) && (time_out_count_elap <= ETH_TIMEOUT_COUNT));
+        } while ((reg_val != 0UL) && (time_out_count_elap <= ETHER_T1S_TIMEOUT_COUNT));
+
+        if (ETHER_T1S_TIMEOUT_COUNT < time_out_count_elap)
+        {
+            wait_result = ETHER_T1S_NOT_OK;
+        }
 
         /* Disable the DMAC and MAC of Controller for pending Tx */
-        p_ctrl->p_reg_etnf0->ECMR &= ~ETH_ETNF_ECMR_TE;                         /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_ctrl->p_reg_etnf0->ECMR &= ~ETH_ETNF_ECMR_TE; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
         /* Process all required status information */
         /* In ETNF, necessary information is not reset in CONFIG and STANDBY mode.*/
-        p_ctrl->p_reg_etnf0->CCC |= ETH_ETNF_CCC_DTSR;                          /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_ctrl->p_reg_etnf0->CCC |= ETH_ETNF_CCC_DTSR;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
         time_out_count_init = 0U;
+        time_out_count_elap = 0U;
         (void) r_ether_t1s_get_counter_value(&time_out_count_init);
         do
         {
-            time_out_count_elap = r_ether_t1s_get_time_out_value(&time_out_count_init);
+            time_out_count_elap = time_out_count_elap + r_ether_t1s_get_time_out_value(&time_out_count_init);
             reg_val             = p_ctrl->p_reg_etnf0->CSR & ETH_ETNF_CSR_DTS; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-        } while ((reg_val != ETH_ETNF_CSR_DTS) && (time_out_count_elap <= ETH_TIMEOUT_COUNT));
+        } while ((reg_val != ETH_ETNF_CSR_DTS) && (time_out_count_elap <= ETHER_T1S_TIMEOUT_COUNT));
+
+        if (ETHER_T1S_TIMEOUT_COUNT < time_out_count_elap)
+        {
+            wait_result = ETHER_T1S_NOT_OK;
+        }
     }
     else
     {
@@ -3675,22 +3608,34 @@ static ether_t1s_type r_ether_t1s_hw_disable_controller (ether_t1s_instance_ctrl
 
         /* Wait for completion of reception/transmit process */
         time_out_count_init = 0U;
+        time_out_count_elap = 0U;
         (void) r_ether_t1s_get_counter_value(&time_out_count_init);
         do
         {
-            time_out_count_elap = r_ether_t1s_get_time_out_value(&time_out_count_init);
+            time_out_count_elap = time_out_count_elap + r_ether_t1s_get_time_out_value(&time_out_count_init);
             reg_val             = p_ctrl->p_reg_etnf0->CSR & ETH_ETNF_CSR_TDUO_RPO; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-        } while ((reg_val != 0U) && (time_out_count_elap <= ETH_TIMEOUT_COUNT));
+        } while ((reg_val != 0U) && (time_out_count_elap <= ETHER_T1S_TIMEOUT_COUNT));
 
-        p_ctrl->p_reg_etnf0->CCC |= ETH_ETNF_CCC_DTSR;                              /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        if (ETHER_T1S_TIMEOUT_COUNT < time_out_count_elap)
+        {
+            wait_result = ETHER_T1S_NOT_OK;
+        }
+
+        p_ctrl->p_reg_etnf0->CCC |= ETH_ETNF_CCC_DTSR; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
         time_out_count_init = 0U;
+        time_out_count_elap = 0U;
         (void) r_ether_t1s_get_counter_value(&time_out_count_init);
         do
         {
-            time_out_count_elap = r_ether_t1s_get_time_out_value(&time_out_count_init);
+            time_out_count_elap = time_out_count_elap + r_ether_t1s_get_time_out_value(&time_out_count_init);
             reg_val             = p_ctrl->p_reg_etnf0->CSR & ETH_ETNF_CSR_DTS; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-        } while ((reg_val != ETH_ETNF_CSR_DTS) && (time_out_count_elap <= ETH_TIMEOUT_COUNT));
+        } while ((reg_val != ETH_ETNF_CSR_DTS) && (time_out_count_elap <= ETHER_T1S_TIMEOUT_COUNT));
+
+        if (ETHER_T1S_TIMEOUT_COUNT < time_out_count_elap)
+        {
+            wait_result = ETHER_T1S_NOT_OK;
+        }
 
         error_value = r_ether_t1s_hw_etnf_operation_mode_change(p_ctrl, ctrl_idx, ETHER_T1S_CONFIG);
     }
@@ -3700,6 +3645,11 @@ static ether_t1s_type r_ether_t1s_hw_disable_controller (ether_t1s_instance_ctrl
     }
 
     p_ctrl->p_reg_etnf0->CCC &= ~ETH_ETNF_CCC_DTSR; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+    if (ETHER_T1S_OK != wait_result)
+    {
+        error_value = wait_result;
+    }
 
     return error_value;
 }
@@ -5321,8 +5271,8 @@ static void ether_t1s_rx_call_eth_if (ether_t1s_instance_ctrl_t             * p_
     }
     else
     {
-#if (ETHER_T1S_CFG_GET_RX_STATS_API)   /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
-        if (0UL == ETH_CHECK_MULTICAST(mac_addr))
+#if (ETHER_T1S_CFG_GET_RX_STATS_API)              /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
+        if (0UL == ETH_CHECK_MULTICAST(mac_addr)) /* PRQA S 3469 # DP_MSR_D-4.9_UC1 */
         {
             /* Unicast frame */
             g_ether_t1s_ctrl_stat[ctrl_idx].tx_rx_stat.rx_unicast_frames++;
@@ -5758,7 +5708,7 @@ static ether_t1s_type r_ether_t1s_wait_ptp_request_completed (ether_t1s_instance
 
     do
     {
-        time_out_count_elap = time_out_count_elap + r_ether_t1s_get_counter_value(&time_out_count_init);
+        time_out_count_elap = time_out_count_elap + r_ether_t1s_get_time_out_value(&time_out_count_init);
         reg_value           = p_instance_ctrl->p_reg_etnf0->GCCR & mask; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
     } while ((reg_value != 0U) && (time_out_count_elap <= ETHER_T1S_TIMEOUT_COUNT));
 
@@ -5822,9 +5772,11 @@ BSP_INTERRUPT_ATTRIBUTE void r_ether_t1s_isr (void) /* PRQA S 1503 # DP_MSR_R-2.
     ether_t1s_instance_ctrl_t * p_instance_ctrl = (ether_t1s_instance_ctrl_t *) R_FSP_IsrContextGet(irq); /* PRQA S 0316 # Advisory R-11.5 */
     ctrl_idx = p_instance_ctrl->p_ether_cfg->channel;
     uint32_t rxi_stat;
+    uint32_t txi_stat;
 
-    /* Get Rx status interrupt */
+    /* Get Rx and Tx status interrupt */
     rxi_stat = p_instance_ctrl->p_reg_etnf0->RIS0; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    txi_stat = p_instance_ctrl->p_reg_etnf0->DIS;  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
     if (0U != rxi_stat)
     {
@@ -5835,10 +5787,13 @@ BSP_INTERRUPT_ATTRIBUTE void r_ether_t1s_isr (void) /* PRQA S 1503 # DP_MSR_R-2.
         /* If a callback is provided, then call it with callback argument. */
         r_ether_t1s_call_callback(p_instance_ctrl, ETHER_EVENT_RX_INTERRUPT);
     }
-    else
+
+    /* Tx: handled when there is no Rx status (as before), or when a Tx status is pending at the same time as an Rx
+     * status. Otherwise the Tx confirmation waits for the next interrupt and the Tx buffers are released late. */
+    if ((0U == rxi_stat) || (0U != txi_stat))
     {
-        /* Clear the TX Descriptor Data Interrupt Status */
-        p_instance_ctrl->p_reg_etnf0->DIS = ~p_instance_ctrl->p_reg_etnf0->DIS; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        /* Clear the TX Descriptor Data Interrupt Status: write 0 to every bit that was read as 1. */
+        p_instance_ctrl->p_reg_etnf0->DIS = ~txi_stat; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
         /* If a callback is provided, then call it with callback argument. */
         r_ether_t1s_call_callback(p_instance_ctrl, ETHER_EVENT_TX_INTERRUPT);

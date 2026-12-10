@@ -1501,19 +1501,19 @@ static void r_pic_tsg_simultaneous_start_trigger_func (pic_instance_ctrl_t * con
     p_instance_ctrl->p_regs_pic10->PIC1SSTSGSEL0 = /* PRQA S 0662, 4434 # DP_MSR_D-1.1_UC1, DP_MSR_R-10.3_UC1 */
         /* PRQA S 0316 ++ # Advisory R-11.5 */ 
         /* PRQA S 4523 ++ # DP_MSR_R-10.1_UC1 */
-        ((uint8_t) (p_extend->pic_tsg30_start_trigger_select << R_PIC10_PIC1SSTSGSEL0_PIC1SSTSGSEL00_Pos) | /* PRQA S 4532, 4393, 1851 # DP_MSR_R-10.1_UC1, DP_MSR_R-10.8_UC1, DP_MSR_R-10.4_UC1 */
+        (uint8_t) (((uint8_t) p_extend->pic_tsg30_start_trigger_select << R_PIC10_PIC1SSTSGSEL0_PIC1SSTSGSEL00_Pos) | /* PRQA S 4532, 4393, 1851 # DP_MSR_R-10.1_UC1, DP_MSR_R-10.8_UC1, DP_MSR_R-10.4_UC1 */
         /* PRQA S 0316 -- */
         /* PRQA S 4523 -- */
 
         /* PRQA S 4523 ++ # DP_MSR_R-10.1_UC1 */
-        (p_extend->pic_tsg31_start_trigger_select << R_PIC10_PIC1SSTSGSEL0_PIC1SSTSGSEL01_Pos)); /* PRQA S 4532, 4393 # DP_MSR_R-10.1_UC1, DP_MSR_R-10.8_UC1 */
+        ((uint8_t) p_extend->pic_tsg31_start_trigger_select << R_PIC10_PIC1SSTSGSEL0_PIC1SSTSGSEL01_Pos)); /* PRQA S 4532, 4393 # DP_MSR_R-10.1_UC1, DP_MSR_R-10.8_UC1 */
         /* PRQA S 4523 -- */
         
   #if (BSP_FEATURE_PIC_TSG_START_TRIG_TSG32)
     /* Selects the simultaneous start trigger for TSG32. */
     /* PRQA S 4523 ++ # DP_MSR_R-10.1_UC1 */
     p_instance_ctrl->p_regs_pic11->PIC1SSTSGSEL1 = /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
-        ((uint8_t) (p_extend->pic_tsg32_start_trigger_select << R_PIC11_PIC1SSTSGSEL1_PIC1SSTSGSEL10_Pos)); /* PRQA S 4532, 4393 # DP_MSR_R-10.1_UC1, DP_MSR_R-10.8_UC1 */
+        ((uint8_t) ((uint8_t) p_extend->pic_tsg32_start_trigger_select << R_PIC11_PIC1SSTSGSEL1_PIC1SSTSGSEL10_Pos)); /* PRQA S 4532, 4393 # DP_MSR_R-10.1_UC1, DP_MSR_R-10.8_UC1 */
     /* PRQA S 4523 -- */
   #endif
 }
@@ -3369,7 +3369,7 @@ static void r_pic_adck_trigger_sel_func (pic_instance_ctrl_t * const p_instance_
     for (uint8_t adck_sg = 0; adck_sg < BSP_FEATURE_PIC_ADC_NUMBER_SG; adck_sg++)
     {
         /* Selects triggers from ENCAn interrupt for each scan group.*/
-        p_instance_ctrl->p_regs_pic20->PIC20ADTEN42[adck_sg].SG = p_extend->pic_adc_convert_trigger_enca_sel[adck_sg]; /* PRQA S 0662, 4461 # DP_MSR_D-1.1_UC1, DP_MSR_R-10.3_UC1 */
+        p_instance_ctrl->p_regs_pic20->PIC20ADTEN42[adck_sg].SG = (uint16_t) p_extend->pic_adc_convert_trigger_enca_sel[adck_sg]; /* PRQA S 0662, 4461 # DP_MSR_D-1.1_UC1, DP_MSR_R-10.3_UC1 */
     }
     
     /* Assigns timer output of GTM (TOM, ATOM, TIO, MCS, TIM) to PIC20ADTEN5nj*/ 
@@ -3451,7 +3451,7 @@ static void r_pic_adcj_trigger_sel_func (pic_instance_ctrl_t const * const p_ins
     {
         /* Selects triggers from ENCAn interrupt for each scan group.*/
         /* PRQA S 0662 ++ # DP_MSR_D-1.1_UC1 */
-        p_instance_ctrl->p_regs_pic20->PIC2ADTEN42[adck_sg].SG = p_extend->pic_adc_convert_trigger_enca_sel[adck_sg];
+        p_instance_ctrl->p_regs_pic20->PIC2ADTEN42[adck_sg].SG = (uint16_t) p_extend->pic_adc_convert_trigger_enca_sel[adck_sg];
         /* PRQA S 0662 -- */
     }
 }

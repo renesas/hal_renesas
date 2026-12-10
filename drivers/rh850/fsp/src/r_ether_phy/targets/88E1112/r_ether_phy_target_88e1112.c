@@ -88,6 +88,8 @@ void ether_phy_target_88e1112_initialize (ether_phy_instance_ctrl_t * p_instance
     uint32_t phy_sts = 0;
     uint32_t count   = 0;
     uint32_t reg_val = 0;
+    ether_phy_extended_cfg_t const * p_extend =
+        (ether_phy_extended_cfg_t const *) p_instance_ctrl->p_ether_phy_cfg->p_extend; /* PRQA S 0316 # Advisory R-11.5 */
 
     /* Release power down mode of PHY */
     R_ETHER_PHY_Write(p_instance_ctrl, ETH_REG22_PAGE_ADDRESS, ETH_REG22_PAGE_ADDRESS_COPPER);
@@ -108,7 +110,15 @@ void ether_phy_target_88e1112_initialize (ether_phy_instance_ctrl_t * p_instance
     reg_val = ETH_REG26_SPECIFIC_CONTROL_REGISTER_2_SGMII_MAC_INTERFACE_AN_TIMER |
               ETH_REG26_SPECIFIC_CONTROL_REGISTER_2_SGMII_MAC_INTERFACE_CLOCK_EN |
               ETH_REG26_SPECIFIC_CONTROL_REGISTER_2_SGMII_MAC_INTERFACE_OUTPUT_AMP;
-    R_ETHER_PHY_Write(p_instance_ctrl, ETH_REG26_SPECIFIC_CONTROL_REGISTER_2, reg_val); /* 0x2014 */
+
+    if (ETHER_PHY_SGMII_AN_BYPASS == p_extend->sgmii_an)
+    {
+        /* The SGMII of the MCU is bypassed (ETNBnSGOPMC.MODE = 1): the MAC does not send the auto-negotiation to the PHY,
+         * so the PHY has to bring the SGMII link up without it. */
+        reg_val |= ETH_REG26_SPECIFIC_CONTROL_REGISTER_2_SGMII_MAC_INTERFACE_AN_BYPASS;
+    }
+
+    R_ETHER_PHY_Write(p_instance_ctrl, ETH_REG26_SPECIFIC_CONTROL_REGISTER_2, reg_val); /* 0x2014, 0xA014 with AN bypass */
 
     reg_val = ETH_REG0_CONTROL_REGISTER_PHY_SOFTWARE_RESET |
               ETH_REG0_CONTROL_REGISTER_SGMII_MAC_INTERFACE_EN_AN_PROCESS |

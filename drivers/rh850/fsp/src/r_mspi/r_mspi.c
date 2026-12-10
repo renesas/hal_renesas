@@ -45,7 +45,11 @@
 #define MSPI_LENGTH_PER_COUNT_2          (2U)                                    // Length per count for 2 bytes
 #define MSPI_LENGTH_PER_COUNT_4          (4U)                                    // Length per count for 4 bytes
 #define MSPI_LENGTH_PER_COUNT_8          (8U)                                    // Length per count for 8 byte
-#define MSPI_LENGTH_MAX                  (0xFFFFFFFFU)                           // Maximum transfer length
+
+/* The transfer length limit is used only by parameter checking. */
+#if MSPI_CFG_PARAM_CHECKING_ENABLE
+ #define MSPI_LENGTH_MAX                 (0xFFFFFFFFU)                           // Maximum transfer length
+#endif
 #define MSPI_TRANSFER_ENABLE             (1U)                                    // MSPI enable transfer support
 #define MSPI_CGTL_CHANNEL_GAP            (4U)                                    // MSPI channel gap in register MSPITGCTL
 #define MSPI_TGCTL1_FIRST_CHANNEL        (8U)                                    // First channel controlled by register MSPITGCTL1
@@ -858,12 +862,12 @@ static fsp_err_t r_mspi_hw_config (mspi_instance_ctrl_t * p_instance_ctrl)
 
         if (MSPI_CHIP_SELECT_STATE_ACTIVE == p_extend->mspi_chip_selection)
         {
-            p_mspi_regs[channel].CFG3  = (p_extend->mspi_baudrate_channel); /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
-            p_mspi_regs[channel].SSEL |= ssel_cs_bit;                       /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
+            p_mspi_regs[channel].CFG3  = (uint16_t) p_extend->mspi_baudrate_channel; /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
+            p_mspi_regs[channel].SSEL |= ssel_cs_bit;                                /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
         }
         else
         {
-            p_mspi_regs[channel].SSEL &= ~ssel_cs_bit;                      /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
+            p_mspi_regs[channel].SSEL &= ~ssel_cs_bit;                               /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
         }
 
         if (MSPI_JOB_ENABLE == p_extend->mspi_job_enable)
@@ -1543,11 +1547,11 @@ static fsp_err_t r_mspi_start_read_write (spi_ctrl_t * const    p_ctrl,
         p_instance_ctrl->chunk_frames = (p_instance_ctrl->length > max_chunk) ?
                                         max_chunk :
                                         p_instance_ctrl->length;
-        p_mspi_regs[channel].CFSET = p_instance_ctrl->chunk_frames; /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
+        p_mspi_regs[channel].CFSET = (uint16_t) p_instance_ctrl->chunk_frames; /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
     }
 
     /* Program CFSET after TXE/RXE (set in r_mspi_hw_config). chunk_frames = min(length, capacity). */
-    if (MSPI_TRANSFER_MODE_DIRECT_ACCESS != transfer_mode)          /* PRQA S 1881 # DP_MSR_R-10.4_UC1 */
+    if (MSPI_TRANSFER_MODE_DIRECT_ACCESS != transfer_mode)                     /* PRQA S 1881 # DP_MSR_R-10.4_UC1 */
     {
         uint32_t max_chunk = r_mspi_max_chunk_frames(p_instance_ctrl);
         p_instance_ctrl->chunk_frames = (p_instance_ctrl->length > max_chunk) ?
@@ -1580,7 +1584,7 @@ static fsp_err_t r_mspi_start_read_write (spi_ctrl_t * const    p_ctrl,
         }
         else
         {
-            p_mspi_regs[channel].CFSET = (p_instance_ctrl->chunk_frames + refill_data); /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
+            p_mspi_regs[channel].CFSET = (uint16_t) (p_instance_ctrl->chunk_frames + refill_data); /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
         }
     }
 
@@ -2818,8 +2822,6 @@ static void r_mspi_continue_or_complete (mspi_instance_ctrl_t * p_instance_ctrl,
     p_instance_ctrl->chunk_frames    = next;
     p_instance_ctrl->chunk_read_done = 0U;
 
-    uint32_t bytes_per_frame = r_mspi_count_byte(p_instance_ctrl->bitwidth);          /* PRQA S 4424 # DP_MSR_R-10.3_UC1 */
-
     /* Buffer counters are frame-based (index into user buffer); Direct/FIFO are in register-write units. */
     uint8_t count_unit = (MSPI_TRANSFER_MODE_BUFFER_MEMORY == mode) ? 1U : num_count; /* PRQA S 1881 # DP_MSR_R-10.4_UC1 */
     p_instance_ctrl->tx_count = p_instance_ctrl->frames_done * count_unit;
@@ -2831,7 +2833,7 @@ static void r_mspi_continue_or_complete (mspi_instance_ctrl_t * p_instance_ctrl,
     FSP_HARDWARE_REGISTER_WAIT(p_mspi_regs[channel].CSTR_b.CHEN, 0U);
 
     uint32_t refill = r_mspi_fifo_refill_stage(p_instance_ctrl);
-    p_mspi_regs[channel].CFSET = (next + refill); /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
+    p_mspi_regs[channel].CFSET = (uint16_t) (next + refill); /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
 
     /* Re-arm the pending flags for the new chunk. */
     if ((uint32_t) MSPI_TRANSFER_MODE_BUFFER_MEMORY == mode)
@@ -2872,7 +2874,8 @@ static void r_mspi_continue_or_complete (mspi_instance_ctrl_t * p_instance_ctrl,
 #if (MSPI_TRANSFER_ENABLE == MSPI_TRANSFER_SUPPORT_ENABLE)
     const transfer_instance_t * p_transfer_tx = p_instance_ctrl->p_cfg->p_transfer_tx;
     const transfer_instance_t * p_transfer_rx = p_instance_ctrl->p_cfg->p_transfer_rx;
-    uint32_t byte_offset = p_instance_ctrl->frames_done * bytes_per_frame;
+    uint32_t bytes_per_frame = r_mspi_count_byte(p_instance_ctrl->bitwidth); /* PRQA S 4424 # DP_MSR_R-10.3_UC1 */
+    uint32_t byte_offset     = p_instance_ctrl->frames_done * bytes_per_frame;
 
     /* Reprogram DMA/DTS for the next chunk (Direct/FIFO only; Buffer RX DMA handled above). */
     if ((uint32_t) MSPI_TRANSFER_MODE_BUFFER_MEMORY != mode)
@@ -3080,7 +3083,7 @@ static void r_mspi_buffer_dma_rx_config (mspi_instance_ctrl_t const * p_instance
 
     /* Whole chunk moved on a single frame-end request. */
     p_transfer_rx->p_cfg->p_info->number_transfer               = (uint32_t) (chunk * num_count);
-    p_transfer_rx->p_cfg->p_info->transfer_count_per_hw_request = chunk; /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
+    p_transfer_rx->p_cfg->p_info->transfer_count_per_hw_request = (uint16_t) chunk; /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
     p_transfer_rx->p_cfg->p_info->transfer_limit_per_hw_request = 0U;
     p_transfer_rx->p_cfg->p_info->transfer_pre_load             = 0U;
 
@@ -3172,7 +3175,7 @@ static uint8_t r_mspi_dts_alternative (mspi_instance_ctrl_t const * p_instance_c
         }
     }
 
- #if BSP_FEATURE_DTSAS07
+ #if BSP_FEATURE_DTSAS07                                        /* PRQA S 3332 # The feature is undefined on devices without the DTSAS06/07 alternative mappings. */
     if ((MSPI0_UNIT == unit) && (MSPI_CS_CHANNEL_6 == channel))
     {
         /* DTSAS06 is used for MSPI0 channel 6 */
@@ -3430,7 +3433,7 @@ static void r_mspi_error_handle (mspi_instance_ctrl_t * p_instance_ctrl)        
     }
 
     /* All callbacks done: clear every latched error flag in a single write. */
-    p_mspi_regs[channel].CESTC = cestc_clear; /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
+    p_mspi_regs[channel].CESTC = (uint8_t) cestc_clear; /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
 }
 
 /*******************************************************************************************************************//**

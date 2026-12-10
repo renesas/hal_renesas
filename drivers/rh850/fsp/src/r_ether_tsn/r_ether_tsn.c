@@ -16,135 +16,145 @@
  **********************************************************************************************************************/
 
 /* "ETND" in ASCII, used to determine if channel is open. */
-#define ETHER_TSNES_REG_SIZE                  (0x10000)
-#define ETHER_AXIBMI_REG_SIZE                 (0x10000)
-#define ETHER_RMACA_REG_SIZE                  (0x10000)
-#define ETHER_PWRCTL_REG_SIZE                 (0x400)
+#define ETHER_TSNES_REG_SIZE                                 (0x10000)
+#define ETHER_AXIBMI_REG_SIZE                                (0x10000)
+#define ETHER_RMACA_REG_SIZE                                 (0x10000)
+#define ETHER_PWRCTL_REG_SIZE                                (0x400)
 #if (2 == BSP_FEATURE_ETH_TSN_NUM_CHANNELS)
- #define ETHER_TSN_CHANNEL_1                  (1U)
- #define ETHER_TSN_SGSRST_SRST                (0x00000001U)
- #define ETHER_TSN_SGSDS_PWS_ON               (0x03U)
- #define ETHER_TSN_WAIT_FOR_SGMII             (4U)
- #define ETHER_TSN_SGOPMC_10M                 (0x00000003U)
- #define ETHER_TSN_SGOPMC_100M                (0x00000007U)
- #define ETHER_TSN_SGOPMC_1G                  (0x0000000BU)
- #define ETHER_TSN_SGINTM_ENABLE              (0x00000000U)
- #define ETHER_TSN_SGCLKSEL_SEL               (0x01U)
- #define ETHER_TSN_SGRCIE_RCIE                (0x01U)
- #define ETHER_TSN_SGSDS_SUC                  (0x04U)
- #define ETHER_TSN_SGINTS_URDY                (0x0002U)
- #define ETHER_TSN_SGINTS_RDY                 (0x0001U)
- #define ETHER_TSN_SGINTS_RDY_UNRDY           (ETHER_TSN_SGINTS_RDY | ETHER_TSN_SGINTS_URDY)
- #define ETH_TSN_SGOPMS_DATA_COM              (0x00020000U)
- #define ETH_TSN_SGOPMS_XMIT_MASK             (0x00030000U)
- #define ETH_TSN_SGOPMS_SPEED_MASK            (0x00000038U)
+ #define ETHER_TSN_CHANNEL_1                                 (1U)
+ #define ETHER_TSN_SGSRST_SRST                               (0x00000001U)
+ #define ETHER_TSN_SGSDS_PWS_ON                              (0x03U)
+ #define ETHER_TSN_WAIT_FOR_SGMII                            (4U)
+ #define ETHER_TSN_SGOPMC_10M                                (0x00000003U)
+ #define ETHER_TSN_SGOPMC_100M                               (0x00000007U)
+ #define ETHER_TSN_SGOPMC_1G                                 (0x0000000BU)
+ #define ETHER_TSN_SGINTM_ENABLE                             (0x00000000U)
+ #define ETHER_TSN_SGCLKSEL_SEL                              (0x01U)
+ #define ETHER_TSN_SGRCIE_RCIE                               (0x01U)
+ #define ETHER_TSN_SGSDS_SUC                                 (0x04U)
+ #define ETHER_TSN_SGINTS_URDY                               (0x0002U)
+ #define ETHER_TSN_SGINTS_RDY                                (0x0001U)
+ #define ETHER_TSN_SGINTS_RDY_UNRDY                          (ETHER_TSN_SGINTS_RDY | ETHER_TSN_SGINTS_URDY)
+ #define ETH_TSN_SGOPMS_DATA_COM                             (0x00020000U)
+ #define ETH_TSN_SGOPMS_XMIT_MASK                            (0x00030000U)
+ #define ETH_TSN_SGOPMS_SPEED_MASK                           (0x00000038U)
 #endif
-#define ETHER_TSN_OPEN                        (0x45544E44U)
-#define ETHER_TSN_TOTAL_CTRL_CONFIG           (BSP_FEATURE_ETH_TSN_NUM_CHANNELS)
-#define ETHER_TSN_AXIWC_CONFIG                (0x00014411U)
-#define ETHER_TSN_AXIRC_CONFIG                (0x00011144U)
-#define ETHER_TSN_TDPC_CONFIG                 (0x76543210U)
-#define ETHER_TSN_TFT_CONFIG                  (0x00000000U)
-#define ETHER_TSN_INIT_TFS0_CONFIG            (0x00000100U)
-#define ETHER_TSN_INIT_TMS_CONFIG             (0x00004000U)
-#define ETHER_TSN_MCC_TXE_MASK                (0x00000002U)
-#define ETHER_TSN_INIT_DESC_NUM               (16U)
-#define ETHER_TSN_EOS_DESC_NUM                (1U)
-#define ETHER_TSN_INIT_DESC_LOOP_NUM          (2U)
-#define ETHER_TSN_MIDDLE_DESC_NUM             (6U)
-#define ETHER_TSN_TRCR0_TRANSMIT_ENABLE       (0x00000001U)
-#define ETHER_TSN_TDIS_0_MASK                 (0x00000001U)
-#define ETHER_TSN_RDIS_0_MASK                 (0x00000001U)
-#define ETHER_TSN_SOFTWARE_RESET_ENABLE       (0x00000001U)
-#define ETHER_TSN_GIS_SWRCF_MASK              (0x00010000U)
-#define ETHER_TSN_32BIT_ALIGN                 (4U)
+#define ETHER_TSN_OPEN                                       (0x45544E44U)
+#define ETHER_TSN_TOTAL_CTRL_CONFIG                          (BSP_FEATURE_ETH_TSN_NUM_CHANNELS)
+#define ETHER_TSN_AXIWC_CONFIG                               (0x00014411U)
+#define ETHER_TSN_AXIRC_CONFIG                               (0x00011144U)
+#define ETHER_TSN_TDPC_CONFIG                                (0x76543210U)
+#define ETHER_TSN_TFT_CONFIG                                 (0x00000000U)
+#define ETHER_TSN_INIT_TFS0_CONFIG                           (0x00000100U)
+#define ETHER_TSN_INIT_TMS_CONFIG                            (0x00004000U)
+#define ETHER_TSN_MCC_TXE_MASK                               (0x00000002U)
+#define ETHER_TSN_INIT_DESC_NUM                              (16U)
+#define ETHER_TSN_EOS_DESC_NUM                               (1U)
+#define ETHER_TSN_INIT_DESC_LOOP_NUM                         (2U)
+#define ETHER_TSN_MIDDLE_DESC_NUM                            (6U)
+#define ETHER_TSN_TRCR0_TRANSMIT_ENABLE                      (0x00000001U)
+#define ETHER_TSN_TDIS_0_MASK                                (0x00000001U)
+#define ETHER_TSN_RDIS_0_MASK                                (0x00000001U)
+#define ETHER_TSN_SOFTWARE_RESET_ENABLE                      (0x00000001U)
+#define ETHER_TSN_GIS_SWRCF_MASK                             (0x00010000U)
+#define ETHER_TSN_32BIT_ALIGN                                (4U)
 #define ETHER_TSN_ALIGN_TO_CPU(n)    ((((n) + ETHER_TSN_32BIT_ALIGN) - 1U) & 0xFFFFFFFCU) /* PRQA S 3472 # Advisory D-4.9 */
-#define ETHER_TSN_FALSE                       (0U)
-#define ETHER_TSN_TRUE                        (1U)
-#define ETHER_TSN_COUNTER_MAX_VALUE           (0xFFFFU)
-#define ETHER_TSN_TIMEOUT_COUNT               (0xF6B6U)
-#define ETHER_TSN_INIT_COUNTER_VALUE          (0U)
-#define ETHER_TSN_DESC_FCS_INCLUDED           (0x00000001U)
-#define ETHER_TSN_INIT_FRAME_LENGTH           (0x00004000U)
-#define ETHER_TSN_DESC_FEMPTY_ND              (3U)
-#define ETHER_TSN_DESC_FEMPTY                 (4U)
-#define ETHER_TSN_DESC_FSINGLE                (8U)
-#define ETHER_TSN_DESC_FSTART                 (9U)
-#define ETHER_TSN_DESC_FMID                   (10U)
-#define ETHER_TSN_DESC_FEND                   (11U)
-#define ETHER_TSN_DESC_LEMPTY                 (12U)
-#define ETHER_TSN_DESC_LINK                   (14U)
-#define ETHER_TSN_DESC_EOS                    (15U)
-#define ETHER_TSN_TATLS0_CONFIG               (0x00000002U)
-#define ETHER_TSN_TATLR_LEARNING              (0x80000000U)
-#define ETHER_TSN_TATLR_FAILED                (0x00000001U)
-#define ETHER_TSN_RATLS0_CONFIG               (0x0000000CU)
-#define ETHER_TSN_RATLR_LEARNING              (0x80000000U)
-#define ETHER_TSN_RATLR_FAILED                (0x00000001U)
-#define ETHER_TSN_RATSR2_SEARCHING            (0x80000000U)
-#define ETHER_TSN_RATSR0_CHAIN_ENTRY_VALID    (0x00000040U)
-#define ETHER_TSN_MHD_DISABLE_MODE            (0x00000000U)
-#define ETHER_TSN_MHD_CONFIG_MODE             (0x00000001U)
-#define ETHER_TSN_MHD_OPERATION_MODE          (0x00000002U)
-#define ETHER_TSN_RATRR_RESET                 (0x00000001U)
-#define ETHER_TSN_TATRR_RESET                 (0x00000002U)
-#define ETHER_TSN_EIE0_CONFIG                 (0x00000003U)
-#define ETHER_TSN_DIE_CONFIG                  (0x00010101U)
-#define ETHER_TSN_TDIE0_CONFIG                (0x000000FFU)
-#define ETHER_TSN_RDIE0_CONFIG                (0x00000001U)
-#define ETHER_TSN_RFEIE0_CONFIG               (0x00000001U)
-#define ETHER_TSN_CYCLIC_DESC_NUM             (1U)
-#define ETHER_TSN_EXT_DESC_SIZE               (16U)
-#define ETHER_TSN_EXT_DESC_TS_SIZE            (24U)
-#define ETHER_TSN_RX_DPTR_OFFSET              (2U)
-#define ETHER_TSN_TX_DESC_DIE_ENABLE          (1U)
-#define ETHER_TSN_RX_DESC_DIE_ENABLE          (1U)
-#define ETHER_TSN_TCIE_CONFIG                 (0x00000400U)
-#define ETHER_TSN_TIE2_CONFIG                 (0xFF010000U)
-#define ETHER_TSN_RIE_CONFIG                  (0x00000010U)
-#define ETHER_TSN_TGC1_CONFIG                 (0x0000FF05U)
-#define ETHER_TSN_TCR_CONFIG                  (0x00000000U)
-#define ETHER_TSN_TFS_CONFIG                  (0x00200020)
-#define ETHER_TSN_CBS_CONFIG_NUM              (0x08U)
-#define ETHER_TSN_RGC_CONFIG                  (0x88A80000U)
-#define ETHER_TSN_RDFCR_CONFIG                (0x04000800U)
-#define ETHER_TSN_RCFCR_CONFIG                (0x00800100U)
-#define ETHER_TSN_GPTP_TIMER_DOMAIN           (0x00000000U)
-#define ETHER_TSN_TRANSMISSION_MIN_LATENCY    (0x480U)
-#define ETHER_TSN_TRANSMISSION_JITTER         (0x48U)
-#define ETHER_TSN_MLBC_CONFIG                 (0x00000001U)
-#define ETHER_TSN_MRAFC_DA_SA_SAME_FRAMES     (0x00000100U)
-#define ETHER_TSN_MTATC_CONFIG                (0x02000000U)
-#define ETHER_TSN_MTFFC_CONFIG                (0x00000000U)
+#define ETHER_TSN_FALSE                                      (0U)
+#define ETHER_TSN_TRUE                                       (1U)
+#define ETHER_TSN_COUNTER_MAX_VALUE                          (0xFFFFU)
+#define ETHER_TSN_TIMEOUT_COUNT                              (0xF6B6U)
+#define ETHER_TSN_INIT_COUNTER_VALUE                         (0U)
+#define ETHER_TSN_DESC_FCS_INCLUDED                          (0x00000001U)
+#define ETHER_TSN_INIT_FRAME_LENGTH                          (0x00004000U)
+#define ETHER_TSN_DESC_FEMPTY_ND                             (3U)
+#define ETHER_TSN_DESC_FEMPTY                                (4U)
+#define ETHER_TSN_DESC_FSINGLE                               (8U)
+#define ETHER_TSN_DESC_FSTART                                (9U)
+#define ETHER_TSN_DESC_FMID                                  (10U)
+#define ETHER_TSN_DESC_FEND                                  (11U)
+#define ETHER_TSN_DESC_LEMPTY                                (12U)
+#define ETHER_TSN_DESC_LINK                                  (14U)
+#define ETHER_TSN_DESC_EOS                                   (15U)
+#define ETHER_TSN_TATLS0_CONFIG                              (0x00000002U)
+#define ETHER_TSN_TATLR_LEARNING                             (0x80000000U)
+#define ETHER_TSN_TATLR_FAILED                               (0x00000001U)
+#define ETHER_TSN_RATLS0_RWE                                 (0x00000020U)
+#define ETHER_TSN_RATLS0_CONFIG                              (0x0000000CU)
+#define ETHER_TSN_RATLR_LEARNING                             (0x80000000U)
+#define ETHER_TSN_RATLR_FAILED                               (0x00000001U)
+#define ETHER_TSN_RATSR2_SEARCHING                           (0x80000000U)
+#define ETHER_TSN_RATSR0_CHAIN_ENTRY_VALID                   (0x00000040U)
+#define ETHER_TSN_MHD_DISABLE_MODE                           (0x00000000U)
+#define ETHER_TSN_MHD_CONFIG_MODE                            (0x00000001U)
+#define ETHER_TSN_MHD_OPERATION_MODE                         (0x00000002U)
+#define ETHER_TSN_RATRR_RESET                                (0x00000001U)
+#define ETHER_TSN_TATRR_RESET                                (0x00000002U)
+#define ETHER_TSN_EIE0_CONFIG                                (0x00000003U)
+#define ETHER_TSN_DIE_CONFIG                                 (0x00010101U)
+#define ETHER_TSN_TDIE0_CONFIG                               (0x000000FFU)
+#define ETHER_TSN_RDIE0_CONFIG                               (0x00000001U)
+#define ETHER_TSN_RFEIE0_CONFIG                              (0x00000001U)
+#define ETHER_TSN_CYCLIC_DESC_NUM                            (1U)
+#define ETHER_TSN_EXT_DESC_SIZE                              (16U)
+#define ETHER_TSN_EXT_DESC_TS_SIZE                           (24U)
+#define ETHER_TSN_RX_DPTR_OFFSET                             (2U)
+#define ETHER_TSN_TX_DESC_DIE_ENABLE                         (1U)
+#define ETHER_TSN_RX_DESC_DIE_ENABLE                         (1U)
+#define ETHER_TSN_TCIE_CONFIG                                (0x00000400U)
+#define ETHER_TSN_TIE2_CONFIG                                (0xFF010000U)
+#define ETHER_TSN_RIE_CONFIG                                 (0x00000010U)
+#define ETHER_TSN_TGC1_CONFIG                                (0x0000FF05U)
+#define ETHER_TSN_TCR_CONFIG                                 (0x00000000U)
+#define ETHER_TSN_TFS_CONFIG                                 (0x00200020)
+#define ETHER_TSN_CBS_CONFIG_NUM                             (0x08U)
+#define ETHER_TSN_RGC_CONFIG                                 (0x88A80000U)
+#define ETHER_TSN_FIFO_WARNING_LEVEL_UNIT                    (4U)
+#define ETHER_TSN_RDFCR_ERDFWL_POS                           (0U)
+#define ETHER_TSN_RDFCR_PRDFWL_POS                           (16U)
+#define ETHER_TSN_RCFCR_ERCFWL_POS                           (0U)
+#define ETHER_TSN_RCFCR_PRCFWL_POS                           (16U)
+#define ETHER_TSN_RX_DATA_FIFO_WARNING_LEVEL_EMAC_DEFAULT    (8192U)
+#define ETHER_TSN_RX_CTRL_FIFO_WARNING_LEVEL_EMAC_DEFAULT    (1024U)
+#define ETHER_TSN_RDFCR_PRDFWL_RESET                         (0x400UL)
+#define ETHER_TSN_RCFCR_PRCFWL_RESET                         (0x80UL)
+#define ETHER_TSN_MRGC_PFRC_POS                              (1U)
+#define ETHER_TSN_MRGC_PFRTZ_POS                             (2U)
+#define ETHER_TSN_GPTP_TIMER_DOMAIN                          (0x00000000U)
+#define ETHER_TSN_TRANSMISSION_MIN_LATENCY                   (0x480U)
+#define ETHER_TSN_TRANSMISSION_JITTER                        (0x48U)
+#define ETHER_TSN_MLBC_CONFIG                                (0x00000001U)
+#define ETHER_TSN_MRAFC_DA_SA_SAME_FRAMES                    (0x00000100U)
+#define ETHER_TSN_MTATC_CONFIG                               (0x02000000U)
+#define ETHER_TSN_MTFFC_CONFIG                               (0x00000000U)
 
 #if (ETHER_TSN_CFG_GLOBAL_TIME_SUPPORT)
- #define ETHER_TSN_MTRC_CONFIG                (0x00020000U)
+ #define ETHER_TSN_MTRC_CONFIG                               (0x00020000U)
 #else
- #define ETHER_TSN_MTRC_CONFIG                (0x03020000U)
+ #define ETHER_TSN_MTRC_CONFIG                               (0x03020000U)
 #endif
 
-#define ETHER_TSN_MRSCE_CONFIG                ((0x003FU << 16U) | (0x003FU))
-#define ETHER_TSN_MRSCP_CONFIG                ((0x003FU << 16U) | (0x003FU))
-#define ETHER_TSN_MPIC_CONFIG                 ((0x1UL << 28U) | (0x2UL << 24U) | (0x13UL << 16U))
-#define ETHER_TSN_TX_BUF_TOTAL                (64U)
-#define ETHER_TSN_MACADDR_SIZE                (6U)
-#define ETHER_TSN_FCS_LENGTH                  (4U)
-#define ETHER_TSN_BYTE_BITS                   (8U)
-#define ETHER_TSN_NOT_OK                      (0x01U)
-#define ETHER_TSN_OK                          (0x00U)
-#define ETHER_TSN_HEADER_SIZE                 (14U)
-#define ETHER_TSN_TX_DESC_TCX_ENABLE          (1U)
-#define ETHER_TSN_TX_DESC_TN_DOMAIN           (ETHER_TSN_GPTP_TIMER_DOMAIN)
-#define ETHER_TSN_MIN_PAYLOAD_SIZE            (14U)
-#define ETHER_TSN_SRC_DST_ADDRESS_SIZE        (12UL)
-#define ETHER_TSN_ADDRESS_SIZE                (6UL)
-#define ETHER_TSN_PROMISCUOUS_MODE            (0x00010001U)
-#define ETHER_TSN_MLVC_CONFIG                 ((0x00000100U) | 9U)
-#define ETHER_TSN_TX_BUFFER_MAX               (8U)
-#define ETHER_TSN_MLVC_PLV_MASK               (0x00020000U)
-#define ETHER_TSN_INFO0_SEI_MASK              (0x00000002U)
-#define ETHER_TSN_TX_DESCR_TSUN_MASK          (0x00000FF0U)
-#define ETHER_TSN_MRMAC_CONFIG_MAC            (16UL)
+#define ETHER_TSN_MRSCE_CONFIG                               ((0x003FU << 16U) | (0x003FU))
+#define ETHER_TSN_MRSCP_CONFIG                               ((0x003FU << 16U) | (0x003FU))
+#define ETHER_TSN_MPIC_CONFIG                                ((0x1UL << 28U) | (0x2UL << 24U) | (0x13UL << 16U))
+#define ETHER_TSN_TX_BUF_TOTAL                               (64U)
+#define ETHER_TSN_MACADDR_SIZE                               (6U)
+#define ETHER_TSN_FCS_LENGTH                                 (4U)
+#define ETHER_TSN_BYTE_BITS                                  (8U)
+#define ETHER_TSN_NOT_OK                                     (0x01U)
+#define ETHER_TSN_OK                                         (0x00U)
+#define ETHER_TSN_HEADER_SIZE                                (14U)
+#define ETHER_TSN_TX_DESC_TCX_ENABLE                         (1U)
+#define ETHER_TSN_TX_DESC_TN_DOMAIN                          (ETHER_TSN_GPTP_TIMER_DOMAIN)
+#define ETHER_TSN_MIN_PAYLOAD_SIZE                           (14U)
+#define ETHER_TSN_SRC_DST_ADDRESS_SIZE                       (12UL)
+#define ETHER_TSN_ADDRESS_SIZE                               (6UL)
+#define ETHER_TSN_PROMISCUOUS_MODE                           (0x00010001U)
+#define ETHER_TSN_MLVC_CONFIG                                ((0x00000100U) | 9U)
+#define ETHER_TSN_TX_BUFFER_MAX                              (8U)
+#define ETHER_TSN_MLVC_PLV_MASK                              (0x00020000U)
+#define ETHER_TSN_INFO0_SEI_MASK                             (0x00000002U)
+#define ETHER_TSN_TX_DESCR_TSUN_MASK                         (0x00000FF0U)
+#define ETHER_TSN_MRMAC_CONFIG_MAC                           (16UL)
 #define ETHER_TSN_PACK_ADDRESS_FROM_8(src, dst) /* PRQA S 3472 # Advisory D-4.9 */                           \
     do                                                                                                       \
     {                                                                                                        \
@@ -154,7 +164,7 @@
         (dst).l16 = ((uint32_t) (src)[4U] << 8UL) | (uint32_t) (src)[5U];                                    \
     } while (0)
 
-#define ETHER_TSN_SRC_MACADDR_LEN             (6U)
+#define ETHER_TSN_SRC_MACADDR_LEN                            (6U)
 #define ETHER_TSN_CHECK_MULTICAST(addr)                     ((addr).h32 & 0x01000000UL)                   /* PRQA S 3472 # Advisory D-4.9 */
 
 #define ETHER_TSN_GET_RX_FULL_INT_STAT(que, val, offset)                                                  /* PRQA S 3472 # Advisory D-4.9 */ \
@@ -201,14 +211,11 @@ uint32_t g_ether_tsn_tx_ram_init_state[ETHER_TSN_TOTAL_CTRL_CONFIG];            
 uint32_t g_ether_tsn_rx_full = ETHER_TSN_FALSE;                                        /* PRQA S 3408,1504 # DP_MSR_R-8.4_UC1,Advisory R-8.7 */
 ether_tsn_controller_status_type_t g_ether_tsn_ctrl_stat[ETHER_TSN_TOTAL_CTRL_CONFIG]; /* PRQA S 3408,1504 # DP_MSR_R-8.4_UC1,Advisory R-8.7 */
 
-/* LINK descriptor closing each RX descriptor ring */
-static ether_tsn_ext_desc_with_ts_type_t * gp_ether_tsn_rx_link_desc[ETHER_TSN_TOTAL_CTRL_CONFIG][ETHER_TSN_MAX_RX_QUEUE];
-
 void * gp_ether_tsn_heap[ETHER_TSN_TOTAL_CTRL_CONFIG];                                 /* PRQA S 3408,1504 # DP_MSR_R-8.4_UC1,Advisory R-8.7 */
 ether_tsn_rx_frame_type_t  g_ether_tsn_rx_frame[ETHER_TSN_TOTAL_CTRL_CONFIG];          /* PRQA S 3408,1504 # DP_MSR_R-8.4_UC1,Advisory R-8.7 */
 ether_tsn_tx_buffer_type_t g_ether_tsn_tx_buffer_mgr_0[ETHER_TSN_TX_BUF_TOTAL];        /* PRQA S 3408,1504 # DP_MSR_R-8.4_UC1,Advisory R-8.7 */
 #if (2 == BSP_FEATURE_ETH_TSN_NUM_CHANNELS)
-ether_tsn_tx_buffer_type_t g_ether_tsn_tx_buffer_mgr_1[ETHER_TSN_TX_BUF_TOTAL];
+ether_tsn_tx_buffer_type_t g_ether_tsn_tx_buffer_mgr_1[ETHER_TSN_TX_BUF_TOTAL];        /* PRQA S 3408,1504 # DP_MSR_R-8.4_UC1,Advisory R-8.7 */
 #endif
 ether_tsn_tx_buffer_type_t * gp_ether_tsn_tx_buffer_mgr_table[] =                      /* PRQA S 3408,1504 # DP_MSR_R-8.4_UC1,Advisory R-8.7 */
 {
@@ -221,7 +228,7 @@ ether_tsn_tx_buffer_type_t * gp_ether_tsn_tx_buffer_mgr_table[] =               
 #if (ETHER_TSN_CFG_GLOBAL_TIME_SUPPORT)
 ether_tsn_ext_desc_with_ts_type_t g_ether_tsn_desc_ts_chain_0[ETHER_TSN_DESC_TOTAL + 1U]; /* PRQA S 3408,1504 # DP_MSR_R-8.4_UC1,Advisory R-8.7 */
  #if (2 == BSP_FEATURE_ETH_TSN_NUM_CHANNELS)
-ether_tsn_ext_desc_with_ts_type_t g_ether_tsn_desc_ts_chain_1[ETHER_TSN_DESC_TOTAL + 1U];
+ether_tsn_ext_desc_with_ts_type_t g_ether_tsn_desc_ts_chain_1[ETHER_TSN_DESC_TOTAL + 1U]; /* PRQA S 3408,1504 # DP_MSR_R-8.4_UC1,Advisory R-8.7 */
  #endif
 ether_tsn_ext_desc_with_ts_type_t * gp_ether_tsn_desc_ts_chain_table[] =                  /* PRQA S 3408,1504 # DP_MSR_R-8.4_UC1,Advisory R-8.7 */
 {
@@ -293,17 +300,17 @@ static ether_tsn_type r_ether_tsn_tx_desc_learning(ether_tsn_instance_ctrl_t * p
 static ether_tsn_type r_ether_tsn_rx_desc_learning(ether_tsn_instance_ctrl_t * p_ctrl,
                                                    uint32_t                    entry_number,
                                                    uint32_t                    chain_addr);
-static void           r_ether_tsn_rx_desc_relearn_if_full(ether_tsn_instance_ctrl_t * p_ctrl, uint32_t queue_idx);
 static void           r_ether_tsn_util_ram_free(void ** pp_heap, void * p_mem_addr);
 static ether_tsn_type r_ether_tsn_axbmi_init(ether_tsn_instance_ctrl_t * p_ctrl, uint32_t ctrl_idx);
 static ether_tsn_type r_ether_tsn_tx_rx_desc_config(ether_tsn_instance_ctrl_t * p_ctrl, uint32_t ctrl_idx);
 static void           r_ether_tsn_util_ram_set_circular_addr(void * p_heap);
 static void           r_ether_tsn_mhd_init(ether_tsn_instance_ctrl_t * p_ctrl);
+static uint32_t       r_ether_tsn_warning_level_get(uint32_t level_byte, uint32_t default_byte);
 static void           r_ether_tsn_rmac_init(ether_tsn_instance_ctrl_t * p_ctrl);
 
 #if (2 == BSP_FEATURE_ETH_TSN_NUM_CHANNELS)
 static ether_tsn_type        r_ether_tsn_sgmii_init(ether_tsn_instance_ctrl_t * p_ctrl);
-BSP_INTERRUPT_ATTRIBUTE void r_ether_tsn_gerenal_isr(void);
+BSP_INTERRUPT_ATTRIBUTE void r_ether_tsn_general_isr(void); /* PRQA S 3451, 3449 # DP_MSR_R-8.5_UC1 */
 
 #endif
 
@@ -453,12 +460,14 @@ const ether_api_t g_ether_tsn_on_ether_tsn =      /* PRQA S 1502 # Advisory R-2.
  * @retval  FSP_ERR_ETHER_ERROR_PHY_COMMUNICATION   Initialization of PHY-LSI failed.
  * @retval  FSP_ERR_ETHER_PHY_ERROR_LINK            Initialization of PHY-LSI failed.
  * @retval  FSP_ERR_TIMEOUT                         PHY-LSI Reset wait timeout.
+ * @retval  FSP_ERR_NOT_INITIALIZED                 Hardware initialization failed.
  **********************************************************************************************************************/
 fsp_err_t R_ETHER_TSN_Open (ether_ctrl_t * const p_ctrl, ether_cfg_t const * const p_cfg) /* PRQA S 1505 # Advisory R-8.7 */
 {
     ether_tsn_instance_ctrl_t * p_instance_ctrl = (ether_tsn_instance_ctrl_t *) p_ctrl;   /* PRQA S 0316 # Advisory R-11.5 */
     volatile fsp_err_t          err             = FSP_SUCCESS;
-    fsp_err_t phy_ret = FSP_SUCCESS;
+    fsp_err_t      phy_ret = FSP_SUCCESS;
+    ether_tsn_type result;
 
 #if (ETHER_TSN_CFG_PARAM_CHECKING_ENABLE)
     err = r_ether_tsn_open_param_check(p_instance_ctrl, p_cfg);
@@ -477,7 +486,7 @@ fsp_err_t R_ETHER_TSN_Open (ether_ctrl_t * const p_ctrl, ether_cfg_t const * con
     p_instance_ctrl->p_reg_gptma = (R_GPTMA0_Type *) (R_GPTMA0_BASE);                                         /* PRQA S 0306 # Advisory R-11.4 */
 #endif
 #if (2 == BSP_FEATURE_ETH_TSN_NUM_CHANNELS)
-    p_instance_ctrl->p_reg_sgmii = (R_SGMII1_Type *) R_SGMII1_BASE;
+    p_instance_ctrl->p_reg_sgmii = (R_SGMII1_Type *) (R_SGMII1_BASE);                                         /* PRQA S 0306 # Advisory R-11.4 */
 #endif
 
     /* Initialize configuration of Ethernet module. */
@@ -505,37 +514,36 @@ fsp_err_t R_ETHER_TSN_Open (ether_ctrl_t * const p_ctrl, ether_cfg_t const * con
     r_ether_tsn_initialize_buffer(ctrl_idx);
 
     /* Invoke Eth_Init to initialize the Ethernet Driver */
-    r_ether_tsn_hw_init(p_instance_ctrl, ctrl_idx); /* PRQA S 3200 # Required R-17.7 */
+    result = r_ether_tsn_hw_init(p_instance_ctrl, ctrl_idx);
 
-    /* Sets the physical source address used by the indexed controller */
-    r_ether_tsn_set_phys_addr(ctrl_idx, p_instance_ctrl->p_ether_cfg->p_mac_address);
-
-    /* Software reset the PHY */
-    phy_ret = p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_api->open(
-        p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_ctrl,
-        p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_cfg);
-
-#if (!ETHER_PHY_CFG_INIT_PHY_LSI_AUTOMATIC) /* PRQA S 3332 # Rule-20.9 */
-    /* Initialize the PHY */
-    if (FSP_SUCCESS == phy_ret)
+    if (ETHER_TSN_OK == result)
     {
-        phy_ret = p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_api->chipInit(
+        /* Sets the physical source address used by the indexed controller */
+        r_ether_tsn_set_phys_addr(ctrl_idx, p_instance_ctrl->p_ether_cfg->p_mac_address);
+
+        /* Software reset the PHY */
+        phy_ret = p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_api->open(
             p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_ctrl,
             p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_cfg);
-    }
-#endif
-    if (FSP_SUCCESS == phy_ret)
-    {
-        p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_api->startAutoNegotiate(
-            p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_ctrl);
 
-        /* Start open ether tsn */
-        p_instance_ctrl->open = ETHER_TSN_OPEN;
-        err = FSP_SUCCESS;
-    }
-    else
-    {
-        if (FSP_ERR_ETHER_PHY_ERROR_LINK == phy_ret)
+#if (!ETHER_PHY_CFG_INIT_PHY_LSI_AUTOMATIC) /* PRQA S 3332 # Rule-20.9 */
+        /* Initialize the PHY */
+        if (FSP_SUCCESS == phy_ret)
+        {
+            phy_ret = p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_api->chipInit(
+                p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_ctrl,
+                p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_cfg);
+        }
+#endif
+        if (FSP_SUCCESS == phy_ret)
+        {
+            p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_api->startAutoNegotiate(
+                p_instance_ctrl->p_ether_cfg->p_ether_phy_instance->p_ctrl);
+
+            /* Start open ether tsn */
+            p_instance_ctrl->open = ETHER_TSN_OPEN;
+        }
+        else if (FSP_ERR_ETHER_PHY_ERROR_LINK == phy_ret)
         {
             err = FSP_ERR_ETHER_ERROR_PHY_COMMUNICATION;
         }
@@ -543,22 +551,25 @@ fsp_err_t R_ETHER_TSN_Open (ether_ctrl_t * const p_ctrl, ether_cfg_t const * con
         {
             err = phy_ret;
         }
-    }
 
-    /* Configure frame filter add addition multicast address for this controller to listen to */
+        /* Configure frame filter add addition multicast address for this controller to listen to */
 #if (ETHER_TSN_CFG_UPDATE_PHYS_ADDR_FILTER)
-    ether_tsn_extended_cfg_t const * p_extend = ((ether_tsn_extended_cfg_t const *) p_cfg->p_extend); /* PRQA S 0316 # Advisory R-11.5 */
-    for (uint8_t index_addr_filter = 0U;
-         index_addr_filter < p_extend->number_of_addr_filter;
-         index_addr_filter++)
-    {
-        (void) r_ether_tsn_update_phys_addr_filter(ctrl_idx,
-                                       /* PRQA S 3200 # Required R-17.7 */
-                                                   &(p_extend->p_mac_address_filter)[index_addr_filter *
-                                                                                     ETHER_TSN_ADDRESS_SIZE],
-                                                   p_extend->ether_tsn_filter_action_type);
-    }
+        ether_tsn_extended_cfg_t const * p_extend = ((ether_tsn_extended_cfg_t const *) p_cfg->p_extend); /* PRQA S 0316 # Advisory R-11.5 */
+        for (uint8_t index_addr_filter = 0U;
+             index_addr_filter < p_extend->number_of_addr_filter;
+             index_addr_filter++)
+        {
+            (void) r_ether_tsn_update_phys_addr_filter(ctrl_idx,
+                                                       &(p_extend->p_mac_address_filter)[index_addr_filter *
+                                                                                         ETHER_TSN_ADDRESS_SIZE],
+                                                       p_extend->ether_tsn_filter_action_type);
+        }
 #endif
+    }
+    else
+    {
+        err = FSP_ERR_NOT_INITIALIZED;
+    }
 
     return err;
 }
@@ -717,6 +728,8 @@ fsp_err_t R_ETHER_TSN_GetTxBuffer (ether_ctrl_t * const p_ctrl,                 
     FSP_ASSERT(NULL != p_instance_ctrl);
     FSP_ERROR_RETURN(ETHER_TSN_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);
     FSP_ERROR_RETURN(NULL != p_buffer, FSP_ERR_INVALID_POINTER);
+    FSP_ERROR_RETURN(NULL != p_buf_id, FSP_ERR_INVALID_POINTER);
+    FSP_ERROR_RETURN(NULL != frame_length, FSP_ERR_INVALID_POINTER);
 #endif
 
     ether_tsn_buf_req_return_type_t  buf_return_value = ETHER_TSN_BUFREQ_OK;
@@ -732,12 +745,12 @@ fsp_err_t R_ETHER_TSN_GetTxBuffer (ether_ctrl_t * const p_ctrl,                 
         g_ether_tsn_tx_buffer_addr[ctrl_idx] = (uint32_t) p_buffer; /* PRQA S 0326 # DP_MSR_R-11.6_UC1 */
     }
 
-    buf_return_value = r_ether_tsn_provide_tx_buffer(p_ctrl,                         /* PRQA S 0317 # Advisory R-11.5 */
+    buf_return_value = r_ether_tsn_provide_tx_buffer(p_ctrl,        /* PRQA S 0317 # Advisory R-11.5 */
                                                      ctrl_idx,
                                                      priority,
                                                      p_buf_id,
                                                      (uint8_t **) &p_buf,
-                                                     &lus_length);
+                                                     frame_length);
 
     /* Send data via ethernet*/
     if ((buf_return_value == ETHER_TSN_BUFREQ_OK) && (p_buf != ETHER_TSN_NULL_PTR))
@@ -1027,17 +1040,10 @@ fsp_err_t R_ETHER_TSN_Read (ether_ctrl_t * const p_ctrl, void * const p_buffer, 
     /* Initialize controller index */
     uint32_t ctrl_idx  = p_instance_ctrl->p_ether_cfg->channel;
     uint8_t  queue_idx = 0U;
-    ether_tsn_ext_desc_with_ts_type_t * p_link_desc;
 
     /* Get/save the current state of interrupts */
     FSP_CRITICAL_SECTION_DEFINE;
     FSP_CRITICAL_SECTION_ENTER;
-
-    p_link_desc = gp_ether_tsn_rx_link_desc[ctrl_idx][queue_idx];
-    if ((ETHER_TSN_NULL_PTR != p_link_desc) && (ETHER_TSN_DESC_LEMPTY == p_link_desc->st_header.dt))
-    {
-        p_link_desc->st_header.dt = (uint32_t) ETHER_TSN_DESC_LINK;
-    }
 
     /* Get user input buffer and length */
     gp_ether_tsn_user_rx_buf[ctrl_idx]    = (uint8_t *) p_buffer; /* PRQA S 0316 # Advisory R-11.5 */
@@ -1133,7 +1139,12 @@ fsp_err_t R_ETHER_TSN_BufferRelease (ether_ctrl_t * const p_ctrl)               
 
     /* Pointer to the currently referenced transmit descriptor*/
     ether_tsn_ext_desc_with_ts_type_t * p_rx_desc_chain;
-    uint32_t queue_idx = 0U;
+    ether_tsn_tick_type                 tick_start = 0U;
+    ether_tsn_tick_type                 tick_elap  = 0U;
+    uint32_t int_stat        = 0U;
+    uint32_t int_stat_hw     = 0U;
+    uint32_t rx_queue_offset = 0U;
+    uint32_t queue_idx       = 0U;
 
 #if (ETHER_TSN_CFG_PARAM_CHECKING_ENABLE)
     FSP_ASSERT(NULL != p_instance_ctrl);
@@ -1164,8 +1175,40 @@ fsp_err_t R_ETHER_TSN_BufferRelease (ether_ctrl_t * const p_ctrl)               
             p_rx_desc_chain->st_header.dt = (uint32_t) ETHER_TSN_DESC_FEMPTY;
         }
 
-        /* Re-learn the RX descriptor chain (using the HW-tracked current address) if the ring is/was full */
-        r_ether_tsn_rx_desc_relearn_if_full(p_instance_ctrl, queue_idx);
+        /* Get rx descriptor full interrupt status */
+        int_stat    = (uint32_t) g_ether_tsn_rx_full;
+        int_stat_hw =
+            ETHER_TSN_GET_RX_FULL_INT_STAT(queue_idx, p_instance_ctrl->p_reg_axibmi->RFEIS0, rx_queue_offset); /* PRQA S 0662,3469 # DP_MSR_D-1.1_UC1,DP_MSR_R-1.2_UC1,Advisory D-4.9 */
+
+        if ((ETHER_TSN_TRUE == int_stat) || (0UL != int_stat_hw))
+        {
+            /* Searching rx descriptor chain table */
+            p_instance_ctrl->p_reg_axibmi->RATS   = (uint8_t) (queue_idx + rx_queue_offset); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+            p_instance_ctrl->p_reg_axibmi->RATSR2 = ETHER_TSN_RATSR2_SEARCHING;              /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+            /* Rx Descriptor Address Table searching waiting */
+            tick_start = 0U;
+            (void) r_ether_tsn_get_counter_value(&tick_start);
+            do
+            {
+                tick_elap = r_ether_tsn_get_time_out_value(tick_start);
+            } while ((0UL != p_instance_ctrl->p_reg_axibmi->RATSR2) && (tick_elap <= ETHER_TSN_TIMEOUT_COUNT)); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+            if (ETHER_TSN_TIMEOUT_COUNT >= tick_elap)
+            {
+                if (0U == (p_instance_ctrl->p_reg_axibmi->RATSR0 & ETHER_TSN_RATSR0_CHAIN_ENTRY_VALID))         /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                {
+                    /* Clear rx descriptor full interrupt status */
+                    g_ether_tsn_rx_full = ETHER_TSN_FALSE;
+                    p_instance_ctrl->p_reg_axibmi->RFEIS0 = int_stat_hw;                                        /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+                    /* Re-learning rx descriptor chain table */
+                    (void) r_ether_tsn_rx_desc_learning(p_instance_ctrl,
+                                                        p_instance_ctrl->p_reg_axibmi->RATS,                    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                                        (uint32_t) p_rx_desc_chain);                            /* PRQA S 0329 # Advisory R-11.4 */
+                }
+            }
+        }
     }
     else
     {
@@ -2281,9 +2324,6 @@ static ether_tsn_type r_ether_tsn_tx_rx_desc_config (ether_tsn_instance_ctrl_t *
         p_desc_ts_chain->tsns            = 0U;
         p_desc_ts_chain->tss             = 0U;
         p_desc_ts_chain->st_header.dt    = (uint32_t) ETHER_TSN_DESC_LINK;
-
-        /* Store the LINK descriptor, R_ETHER_TSN_Read() restores it after the controller used it */
-        gp_ether_tsn_rx_link_desc[ctrl_idx][cnt_i] = p_desc_ts_chain;
     }
 
     if (ETHER_TSN_OK == result)
@@ -2328,6 +2368,20 @@ static void r_ether_tsn_util_ram_set_circular_addr (void * p_heap)
 }
 
 /*******************************************************************************************************************//**
+ * Function Name         r_ether_tsn_warning_level_get
+ * Description           Convert an Rx FIFO warning level in byte to the register unit (rounded up).
+ * @param[in] level_byte   Warning level in byte (0: use the default)
+ * @param[in] default_byte Default warning level in byte
+ * @retval    Warning level in register unit
+ ***********************************************************************************************************************/
+static uint32_t r_ether_tsn_warning_level_get (uint32_t level_byte, uint32_t default_byte)
+{
+    uint32_t level = (0U == level_byte) ? default_byte : level_byte;
+
+    return (level + (ETHER_TSN_FIFO_WARNING_LEVEL_UNIT - 1U)) / ETHER_TSN_FIFO_WARNING_LEVEL_UNIT;
+}
+
+/*******************************************************************************************************************//**
  * Function Name         r_ether_tsn_mhd_init
  * Description           Initialization process of MHD, TAS, CBS Function
  * @param[in] p_ctrl     Pointer to the control block for the channel
@@ -2366,13 +2420,23 @@ static void r_ether_tsn_mhd_init (ether_tsn_instance_ctrl_t * p_ctrl)           
                                  ((uint32_t) p_extend->ether_tsn_transmission_fragment_size << R_TSNES0_TGC2_TFC_Pos);
 
     /*Transmission Configuration Register 1,2,3,4*/
-    p_ctrl->p_reg_tsnes->TCR1  = (uint32_t) ETHER_TSN_TCR_CONFIG;                                                   /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-    p_ctrl->p_reg_tsnes->TCR2  = (uint32_t) ETHER_TSN_TCR_CONFIG;                                                   /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-    p_ctrl->p_reg_tsnes->TCR3  = (uint32_t) ETHER_TSN_TCR_CONFIG;                                                   /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-    p_ctrl->p_reg_tsnes->TCR4  = (uint32_t) ETHER_TSN_TCR_CONFIG;                                                   /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-    p_ctrl->p_reg_tsnes->RGC   = ETHER_TSN_RGC_CONFIG;                                                              /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-    p_ctrl->p_reg_tsnes->RDFCR = ETHER_TSN_RDFCR_CONFIG;                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-    p_ctrl->p_reg_tsnes->RCFCR = ETHER_TSN_RCFCR_CONFIG;                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_ctrl->p_reg_tsnes->TCR1 = (uint32_t) ETHER_TSN_TCR_CONFIG;                                                    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_ctrl->p_reg_tsnes->TCR2 = (uint32_t) ETHER_TSN_TCR_CONFIG;                                                    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_ctrl->p_reg_tsnes->TCR3 = (uint32_t) ETHER_TSN_TCR_CONFIG;                                                    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_ctrl->p_reg_tsnes->TCR4 = (uint32_t) ETHER_TSN_TCR_CONFIG;                                                    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_ctrl->p_reg_tsnes->RGC  = ETHER_TSN_RGC_CONFIG;                                                               /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+    /* Rx FIFO warning levels. The automatic pause frame is requested when a fill level reaches its level. */
+    p_ctrl->p_reg_tsnes->RDFCR =                                                                                    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                 (r_ether_tsn_warning_level_get(p_extend->rx_data_fifo_warning_level_emac,
+                                                                ETHER_TSN_RX_DATA_FIFO_WARNING_LEVEL_EMAC_DEFAULT) <<
+                                  ETHER_TSN_RDFCR_ERDFWL_POS) |
+                                 (ETHER_TSN_RDFCR_PRDFWL_RESET << ETHER_TSN_RDFCR_PRDFWL_POS);                      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_ctrl->p_reg_tsnes->RCFCR =                                                                                    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                 (r_ether_tsn_warning_level_get(p_extend->rx_ctrl_fifo_warning_level_emac,
+                                                                ETHER_TSN_RX_CTRL_FIFO_WARNING_LEVEL_EMAC_DEFAULT) <<
+                                  ETHER_TSN_RCFCR_ERCFWL_POS) |
+                                 (ETHER_TSN_RCFCR_PRCFWL_RESET << ETHER_TSN_RCFCR_PRCFWL_POS);                      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
     /* TAS configuration */
     p_ctrl->p_reg_tsnes->TPTPC = ETHER_TSN_GPTP_TIMER_DOMAIN;                                                       /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
@@ -2445,12 +2509,9 @@ static void r_ether_tsn_rmac_init (ether_tsn_instance_ctrl_t * p_ctrl)          
     p_ctrl->p_reg_rmaca->MTATC0 = (uint32_t) ETHER_TSN_MTATC_CONFIG; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
     /* Set Rx function */
-    if (ETHER_TSN_PAUSE_FRAME_ENABLE == p_extend->pause_frame)
-    {
-        p_ctrl->p_reg_rmaca->MRGC =    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                    (uint8_t) (((uint32_t) p_extend->pause_time_zero << 2U) |
-                                               ((uint32_t) p_extend->pause_frame << 1U));
-    }
+    p_ctrl->p_reg_rmaca->MRGC =                                      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                (uint8_t) (((uint32_t) p_extend->pause_time_zero << ETHER_TSN_MRGC_PFRTZ_POS) |
+                                           ((uint32_t) p_extend->pause_frame << ETHER_TSN_MRGC_PFRC_POS));
 
     /* 3 e-Frame */
     p_ctrl->p_reg_rmaca->MRFSCE = (uint32_t) p_ctrl->p_ether_cfg->ether_buffer_size;                                    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
@@ -2489,17 +2550,17 @@ static void r_ether_tsn_rmac_init (ether_tsn_instance_ctrl_t * p_ctrl)          
  * Description           Initialize SGMII for ETND HWUnit
  * @param[in] p_ctrl     Pointer to the control block for the channel
  ***********************************************************************************************************************/
-static ether_tsn_type r_ether_tsn_sgmii_init (ether_tsn_instance_ctrl_t * p_ctrl)
+static ether_tsn_type r_ether_tsn_sgmii_init (ether_tsn_instance_ctrl_t * p_ctrl)                                   /* PRQA S 3673 # Advisory R-8.13 */
 {
-    ether_tsn_extended_cfg_t * p_extend = ((ether_tsn_extended_cfg_t *) p_ctrl->p_ether_cfg->p_extend);
-    ether_tsn_type             result   = ETHER_TSN_OK;
+    ether_tsn_extended_cfg_t const * p_extend = ((ether_tsn_extended_cfg_t const *) p_ctrl->p_ether_cfg->p_extend); /* PRQA S 3678, 0316 # Advisory R-8.13, Advisory R-11.5 */
+    ether_tsn_type result = ETHER_TSN_OK;
 
     ether_tsn_tick_type tick_start = 0U;
     ether_tsn_tick_type tick_elap  = 0U;
 
     /* Execute SW-Reset on SGMII interface */
-    p_ctrl->p_reg_sgmii->ETNDzSGSRST = ETHER_TSN_SGSRST_SRST;
-    p_ctrl->p_reg_sgmii->ETNDzSGSRST = 0UL;
+    p_ctrl->p_reg_sgmii->ETNDzSGSRST = ETHER_TSN_SGSRST_SRST; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_ctrl->p_reg_sgmii->ETNDzSGSRST = 0UL;                   /* PRQA S 0662, 1257 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.3_UC1 */
 
     /* Wait 4us */
     R_BSP_SoftwareDelay(ETHER_TSN_WAIT_FOR_SGMII, BSP_DELAY_UNITS_MICROSECONDS);
@@ -2510,7 +2571,7 @@ static ether_tsn_type r_ether_tsn_sgmii_init (ether_tsn_instance_ctrl_t * p_ctrl
     do
     {
         tick_elap = r_ether_tsn_get_time_out_value(tick_start);
-    } while ((ETHER_TSN_SGSDS_PWS_ON != (p_ctrl->p_reg_pwrctl->ETNDzSGSDS & ETHER_TSN_SGSDS_PWS_ON)) &&
+    } while ((ETHER_TSN_SGSDS_PWS_ON != (p_ctrl->p_reg_pwrctl->ETNDzSGSDS & ETHER_TSN_SGSDS_PWS_ON)) && /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
              (tick_elap <= ETHER_TSN_TIMEOUT_COUNT));
 
     if (ETHER_TSN_TIMEOUT_COUNT < tick_elap)
@@ -2521,18 +2582,18 @@ static ether_tsn_type r_ether_tsn_sgmii_init (ether_tsn_instance_ctrl_t * p_ctrl
     /* Select the reference clock */
     /* Set the reference clock, enable the clock input and wait until it is stable, if applicable */
     /* This setting is allowed only when MOSC is 20 MHz. */
-    p_ctrl->p_reg_pwrctl->ETNDzSGCLKSEL = ETHER_TSN_SGCLKSEL_SEL;
+    p_ctrl->p_reg_pwrctl->ETNDzSGCLKSEL = ETHER_TSN_SGCLKSEL_SEL; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
-    p_ctrl->p_reg_pwrctl->ETNDzSGRCIE = ETHER_TSN_SGRCIE_RCIE;
+    p_ctrl->p_reg_pwrctl->ETNDzSGRCIE = ETHER_TSN_SGRCIE_RCIE;    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
     /* Wait until the SerDes startup is completed */
-    tick_start = 0UL;
+    tick_start = 0UL;                                             /* PRQA S 1257 # DP_MSR_D-10.3_UC1 */
     tick_elap  = 0U;
     (void) r_ether_tsn_get_counter_value(&tick_start);
     do
     {
         tick_elap = r_ether_tsn_get_time_out_value(tick_start);
-    } while ((ETHER_TSN_SGSDS_SUC != (p_ctrl->p_reg_pwrctl->ETNDzSGSDS & ETHER_TSN_SGSDS_SUC)) &&
+    } while ((ETHER_TSN_SGSDS_SUC != (p_ctrl->p_reg_pwrctl->ETNDzSGSDS & ETHER_TSN_SGSDS_SUC)) && /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
              (tick_elap <= ETHER_TSN_TIMEOUT_COUNT));
 
     if (ETHER_TSN_TIMEOUT_COUNT < tick_elap)
@@ -2548,28 +2609,28 @@ static ether_tsn_type r_ether_tsn_sgmii_init (ether_tsn_instance_ctrl_t * p_ctrl
             case ETHER_TSN_SPEED_10MBPS:
             {
                 /* Set operation mode to 10base */
-                p_ctrl->p_reg_sgmii->ETNDzSGOPMC = ETHER_TSN_SGOPMC_10M;
+                p_ctrl->p_reg_sgmii->ETNDzSGOPMC = ETHER_TSN_SGOPMC_10M; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 break;
             }
 
             case ETHER_TSN_SPEED_100MBPS:
             {
                 /* Set operation mode to 100base */
-                p_ctrl->p_reg_sgmii->ETNDzSGOPMC = ETHER_TSN_SGOPMC_100M;
+                p_ctrl->p_reg_sgmii->ETNDzSGOPMC = ETHER_TSN_SGOPMC_100M; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 break;
             }
 
             default:
             {
                 /* Set operation mode to 1000base */
-                p_ctrl->p_reg_sgmii->ETNDzSGOPMC = ETHER_TSN_SGOPMC_1G;
+                p_ctrl->p_reg_sgmii->ETNDzSGOPMC = ETHER_TSN_SGOPMC_1G; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                 break;
             }
         }
-    }                                  /* else: No action required */
+    }                                                                   /* else: No action required */
 
     /* Enable Ready Interrupt */
-    p_ctrl->p_reg_sgmii->ETNDzSGINTM = ETHER_TSN_SGINTM_ENABLE;
+    p_ctrl->p_reg_sgmii->ETNDzSGINTM = ETHER_TSN_SGINTM_ENABLE;         /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
     return result;
 }
@@ -3337,18 +3398,26 @@ static ether_tsn_type r_ether_tsn_rx_desc_learning (ether_tsn_instance_ctrl_t * 
                                                     uint32_t                    entry_number,
                                                     uint32_t                    chain_addr)
 {
-    ether_tsn_tick_type tick_start = 0U;
-    ether_tsn_tick_type tick_elap  = 0U;
-    ether_tsn_type      result     = ETHER_TSN_NOT_OK;
+    ether_tsn_tick_type              tick_start = 0U;
+    ether_tsn_tick_type              tick_elap  = 0U;
+    ether_tsn_type                   result     = ETHER_TSN_NOT_OK;
+    ether_tsn_extended_cfg_t const * p_extend   = ((ether_tsn_extended_cfg_t const *) p_ctrl->p_ether_cfg->p_extend); /* PRQA S 0316 # Advisory R-11.5 */
+    uint32_t ratls0 = ETHER_TSN_RATLS0_CONFIG;
     tick_start = 0U;
+
+    /* When the Rx descriptor chain is full, wait (instead of discarding the frames) if it is requested. */
+    if (ETHER_TSN_RX_WAIT_ENABLE == p_extend->rx_wait_enable)
+    {
+        ratls0 |= ETHER_TSN_RATLS0_RWE;
+    }
 
     (void) r_ether_tsn_get_counter_value(&tick_start);
     do
     {
         /* Base address of RX descriptor chain */
-        p_ctrl->p_reg_axibmi->RATLS0 = ETHER_TSN_RATLS0_CONFIG | (entry_number << 24U); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-        p_ctrl->p_reg_axibmi->RATLS1 = chain_addr;                                      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-        p_ctrl->p_reg_axibmi->RATLR  = ETHER_TSN_RATLR_LEARNING;                        /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_ctrl->p_reg_axibmi->RATLS0 = ratls0 | (entry_number << 24U); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_ctrl->p_reg_axibmi->RATLS1 = chain_addr;                     /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_ctrl->p_reg_axibmi->RATLR  = ETHER_TSN_RATLR_LEARNING;       /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
         do
         {
@@ -3367,57 +3436,6 @@ static ether_tsn_type r_ether_tsn_rx_desc_learning (ether_tsn_instance_ctrl_t * 
     } while (ETHER_TSN_TIMEOUT_COUNT <= tick_elap);
 
     return result;
-}
-
-/*******************************************************************************************************************//**
- * Function Name             r_ether_tsn_rx_desc_relearn_if_full
- * Description               Re-learning rx descriptor chain table when rx descriptor full, using RATSR1
- *                           (HW-tracked current address) instead of a software-guessed descriptor address.
- * @param[in] p_ctrl         Pointer to the control block for the channel
- * @param[in] queue_idx      Index of a Queue
- ***********************************************************************************************************************/
-static void r_ether_tsn_rx_desc_relearn_if_full (ether_tsn_instance_ctrl_t * p_ctrl, uint32_t queue_idx)
-{
-    ether_tsn_tick_type tick_start      = 0U;
-    ether_tsn_tick_type tick_elap       = 0U;
-    uint32_t            rx_queue_offset = 0U;
-    uint32_t            int_stat_hw;
-    uint32_t            rats;
-    uint32_t            relearn_addr;
-
-    int_stat_hw = ETHER_TSN_GET_RX_FULL_INT_STAT(queue_idx, p_ctrl->p_reg_axibmi->RFEIS0, rx_queue_offset);
-
-    if ((ETHER_TSN_TRUE == g_ether_tsn_rx_full) || (0UL != int_stat_hw))
-    {
-        /* Searching rx descriptor chain table */
-        p_ctrl->p_reg_axibmi->RATS   = queue_idx + rx_queue_offset;
-        p_ctrl->p_reg_axibmi->RATSR2 = ETHER_TSN_RATSR2_SEARCHING;
-
-        /* Rx Descriptor Address Table searching waiting */
-        (void) r_ether_tsn_get_counter_value(&tick_start);
-        do
-        {
-            tick_elap = r_ether_tsn_get_time_out_value(tick_start);
-        } while ((0UL != p_ctrl->p_reg_axibmi->RATSR2) && (tick_elap <= ETHER_TSN_TIMEOUT_COUNT));
-
-        if (ETHER_TSN_TIMEOUT_COUNT >= tick_elap)
-        {
-            if (0UL == (p_ctrl->p_reg_axibmi->RATSR0 & ETHER_TSN_RATSR0_CHAIN_ENTRY_VALID))
-            {
-                /* Snapshot RATS and RATSR1 together, before any other register access can let a
-                 * concurrent search for another queue overwrite the shared RATS register. */
-                rats         = (uint32_t) p_ctrl->p_reg_axibmi->RATS;
-                relearn_addr = p_ctrl->p_reg_axibmi->RATSR1;
-
-                /* Clear rx descriptor full interrupt status */
-                g_ether_tsn_rx_full          = ETHER_TSN_FALSE;
-                p_ctrl->p_reg_axibmi->RFEIS0 = int_stat_hw;
-
-                /* Re-learning rx descriptor chain table */
-                (void) r_ether_tsn_rx_desc_learning(p_ctrl, rats, relearn_addr);
-            }
-        }
-    }
 }
 
 #if (ETHER_TSN_CFG_UPDATE_PHYS_ADDR_FILTER)
@@ -3576,7 +3594,12 @@ static ether_tsn_etag_rx_ext_status_type_t r_ether_tsn_rx_queue_process (ether_t
     ether_tsn_etag_rx_ext_status_type_t result = ETHER_TSN_EXT_NOT_RECEIVED;
     ether_tsn_ext_desc_with_ts_type_t * p_data_desc;
     ether_tsn_ext_desc_with_ts_type_t * p_temp_desc;
-    bool rx_frame_valid = ETHER_TSN_TRUE; /* PRQA S 1295 # DP_MSR_R-10.3_UC1 */
+    ether_tsn_tick_type                 tick_start = 0U;
+    ether_tsn_tick_type                 tick_elap  = 0U;
+    bool     rx_frame_valid  = ETHER_TSN_TRUE; /* PRQA S 1295 # DP_MSR_R-10.3_UC1 */
+    uint32_t rx_queue_offset = 0U;
+    uint32_t int_stat        = 0U;
+    uint32_t int_stat_hw     = 0U;
 
 #if (ETHER_TSN_CFG_GET_RX_STATS_API)   /* PRQA S 3332 # Rule-20.9 */
     uint32_t length_with_fcs;
@@ -3691,9 +3714,40 @@ static ether_tsn_etag_rx_ext_status_type_t r_ether_tsn_rx_queue_process (ether_t
 
                 /* Do not move this process due to descriptor exclusive control */
                 p_temp_desc->st_header.dt = (uint32_t) ETHER_TSN_DESC_FEMPTY;
+                int_stat = (uint32_t) g_ether_tsn_rx_full;
 
-                /* Re-learn the RX descriptor chain (using the HW-tracked current address) if the ring is/was full */
-                r_ether_tsn_rx_desc_relearn_if_full(p_ctrl, queue_idx);
+                /* Get Rx descriptor full interrupt status */
+                int_stat_hw = ETHER_TSN_GET_RX_FULL_INT_STAT(queue_idx, p_ctrl->p_reg_axibmi->RFEIS0, rx_queue_offset); /* PRQA S 0662,3469 # DP_MSR_D-1.1_UC1,DP_MSR_R-1.2_UC1,Advisory D-4.9 */
+
+                if ((ETHER_TSN_TRUE == int_stat) || (0U != int_stat_hw))
+                {
+                    /* Searching Rx descriptor chain table */
+                    p_ctrl->p_reg_axibmi->RATS   = (uint8_t) (queue_idx + rx_queue_offset); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                    p_ctrl->p_reg_axibmi->RATSR2 = ETHER_TSN_RATSR2_SEARCHING;              /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+                    /* Rx Descriptor Address Table searching waiting */
+                    tick_start = 0U;
+                    (void) r_ether_tsn_get_counter_value(&tick_start);
+                    do
+                    {
+                        tick_elap = r_ether_tsn_get_time_out_value(tick_start);
+                    } while ((0U != p_ctrl->p_reg_axibmi->RATSR2) && (tick_elap <= ETHER_TSN_TIMEOUT_COUNT)); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+                    if (ETHER_TSN_TIMEOUT_COUNT >= tick_elap)
+                    {
+                        if (0U == (p_ctrl->p_reg_axibmi->RATSR0 & ETHER_TSN_RATSR0_CHAIN_ENTRY_VALID))        /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                        {
+                            /* Clear Rx descriptor full interrupt status */
+                            g_ether_tsn_rx_full          = ETHER_TSN_FALSE;
+                            p_ctrl->p_reg_axibmi->RFEIS0 = int_stat_hw;                                       /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+                            /* Re-learning Rx descriptor chain table */
+                            (void) r_ether_tsn_rx_desc_learning(p_ctrl,
+                                                                p_ctrl->p_reg_axibmi->RATS,                   /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                                                (uint32_t) p_temp_desc);                      /* PRQA S 0329 # Advisory R-11.4 */
+                        }
+                    }
+                }
             }
         }
 
@@ -3713,8 +3767,38 @@ static ether_tsn_etag_rx_ext_status_type_t r_ether_tsn_rx_queue_process (ether_t
             /* Do not move this process due to descriptor exclusive control */
             p_temp_desc->st_header.dt = (uint32_t) ETHER_TSN_DESC_FEMPTY;
 
-            /* Re-learn the RX descriptor chain (using the HW-tracked current address) if the ring is/was full */
-            r_ether_tsn_rx_desc_relearn_if_full(p_ctrl, queue_idx);
+            /* Get rx descriptor full interrupt status */
+            int_stat = (uint32_t) g_ether_tsn_rx_full;
+
+            int_stat_hw = ETHER_TSN_GET_RX_FULL_INT_STAT(queue_idx, p_ctrl->p_reg_axibmi->RFEIS0, rx_queue_offset); /* PRQA S 0662,3469 # DP_MSR_D-1.1_UC1,DP_MSR_R-1.2_UC1,Advisory D-4.9 */
+
+            if ((ETHER_TSN_TRUE == int_stat) || (0U != int_stat_hw))
+            {
+                /* Searching rx descriptor chain table */
+                p_ctrl->p_reg_axibmi->RATS   = (uint8_t) (queue_idx + rx_queue_offset); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                p_ctrl->p_reg_axibmi->RATSR2 = ETHER_TSN_RATSR2_SEARCHING;              /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+                /* Rx Descriptor Address Table searching waiting */
+                tick_start = 0U;
+                (void) r_ether_tsn_get_counter_value(&tick_start);
+                do
+                {
+                    tick_elap = r_ether_tsn_get_time_out_value(tick_start);
+                } while ((0U != p_ctrl->p_reg_axibmi->RATSR2) && (tick_elap <= ETHER_TSN_TIMEOUT_COUNT));                /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+                if (ETHER_TSN_TIMEOUT_COUNT >= tick_elap)
+                {
+                    if (0U == (p_ctrl->p_reg_axibmi->RATSR0 & ETHER_TSN_RATSR0_CHAIN_ENTRY_VALID))                       /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                    {
+                        /* Clear rx descriptor full interrupt status */
+                        g_ether_tsn_rx_full          = ETHER_TSN_FALSE;
+                        p_ctrl->p_reg_axibmi->RFEIS0 = int_stat_hw;                                                      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+                        /* Re-learning rx descriptor chain table */
+                        (void) r_ether_tsn_rx_desc_learning(p_ctrl, p_ctrl->p_reg_axibmi->RATS, (uint32_t) p_temp_desc); /* PRQA S 0329,0662 # Advisory R-11.4,DP_MSR_D-1.1_UC1,DP_MSR_R-1.2_UC1 */
+                    }
+                }
+            }
         }
     }
 
@@ -4259,7 +4343,7 @@ static void r_ether_tsn_enable_icu (ether_tsn_instance_ctrl_t * const p_instance
     if (ETHER_TSN_CHANNEL_1 == ctrl_idx)
     {
         /* Configure the general interrupt. */
-        R_BSP_IrqCfgEnable(p_extend->sgmii_irq, p_extend->sgmii_interrupt_priority, p_instance_ctrl);
+        R_BSP_IrqCfgEnable(p_extend->sgmii_irq, (uint16_t) p_extend->sgmii_interrupt_priority, p_instance_ctrl);
     }
 #endif
 
@@ -4311,6 +4395,7 @@ BSP_INTERRUPT_ATTRIBUTE void r_ether_tsn_data_isr (void) /* PRQA S 1503 # DP_MSR
     /* Save context if RTOS is used */
     FSP_CONTEXT_SAVE;
     uint32_t txi_stat        = 0U;
+    uint32_t rxi_stat        = 0U;
     uint32_t rxi_full_stat   = 0U;
     uint32_t rx_queue_offset = 0U;
     uint32_t queue_idx       = 0U;
@@ -4403,13 +4488,16 @@ BSP_INTERRUPT_ATTRIBUTE void r_ether_tsn_data_isr (void) /* PRQA S 1503 # DP_MSR
 
     /* Get Tx status interrupt */
     txi_stat      = p_instance_ctrl->p_reg_axibmi->TDIS0;                                                              /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    rxi_stat      = p_instance_ctrl->p_reg_axibmi->RDIS0 & ETHER_TSN_RDIS_0_MASK;                                      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
     rxi_full_stat = ETHER_TSN_GET_RX_FULL_INT_STAT(queue_idx, p_instance_ctrl->p_reg_axibmi->RFEIS0, rx_queue_offset); /* PRQA S 0662,3469 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1,Advisory D-4.9 */
 
     if (0U != txi_stat)
     {
         /* Tx interrupt */
-        /* Clear the TX Descriptor Data Interrupt Status */
-        p_instance_ctrl->p_reg_axibmi->TDIS0 = ETHER_TSN_TDIS_0_MASK; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+        /* Clear the TX Descriptor Data Interrupt Status: write 1 to every bit that was read, not only the bit of
+         * the Tx queue 0, otherwise the status of the other Tx queues is never cleared. */
+        p_instance_ctrl->p_reg_axibmi->TDIS0 = txi_stat; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
         /* If a callback is provided, then call it with callback argument. */
         r_ether_tsn_call_callback(p_instance_ctrl, ETHER_EVENT_TX_INTERRUPT);
@@ -4420,7 +4508,10 @@ BSP_INTERRUPT_ATTRIBUTE void r_ether_tsn_data_isr (void) /* PRQA S 1503 # DP_MSR
         /* If a callback is provided, then call it with callback argument. */
         r_ether_tsn_call_callback(p_instance_ctrl, ETHER_EVENT_TX_COMPLETE);
     }
-    else
+
+    /* Rx: handled when there is no Tx status (as before), or when an Rx status is pending at the same time as a Tx
+     * status. Otherwise the Rx waits for the next interrupt. */
+    if ((0U == txi_stat) || (0U != rxi_stat) || (0U != rxi_full_stat))
     {
         /* Rx interrupt */
         /* Clear the RX Descriptor Data Interrupt Status */
@@ -4450,7 +4541,7 @@ BSP_INTERRUPT_ATTRIBUTE void r_ether_tsn_data_isr (void) /* PRQA S 1503 # DP_MSR
 /*******************************************************************************************************************//**
  * General ISR called when EHT TSN SGMII detect operation mode OFF.
  **********************************************************************************************************************/
-BSP_INTERRUPT_ATTRIBUTE void r_ether_tsn_gerenal_isr (void)
+BSP_INTERRUPT_ATTRIBUTE void r_ether_tsn_general_isr (void) /* PRQA S 1503 # DP_MSR_R-2.1_UC1 */
 {
     /* Save context if RTOS is used */
     FSP_CONTEXT_SAVE;
@@ -4460,20 +4551,20 @@ BSP_INTERRUPT_ATTRIBUTE void r_ether_tsn_gerenal_isr (void)
     uint32_t sgmii_mode;
 
     IRQn_Type irq = R_FSP_CurrentIrqGet();
-    ether_tsn_instance_ctrl_t * p_instance_ctrl = (ether_tsn_instance_ctrl_t *) R_FSP_IsrContextGet(irq);
+    ether_tsn_instance_ctrl_t * p_instance_ctrl = (ether_tsn_instance_ctrl_t *) R_FSP_IsrContextGet(irq); /* PRQA S 0316 # Advisory R-11.5 */
 
-    irq_stat = p_instance_ctrl->p_reg_sgmii->ETNDzSGINTS & ETHER_TSN_SGINTS_RDY_UNRDY;
+    irq_stat = p_instance_ctrl->p_reg_sgmii->ETNDzSGINTS & ETHER_TSN_SGINTS_RDY_UNRDY;                    /* PRQA S 0662,4491 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_D-10.6_UC1 */
 
-    if (0 != irq_stat)
+    if (0U != irq_stat)
     {
-        sgmii_stat = p_instance_ctrl->p_reg_sgmii->ETNDzSGINTS;
-        sgmii_mode = p_instance_ctrl->p_reg_sgmii->ETNDzSGOPMS;
+        sgmii_stat = p_instance_ctrl->p_reg_sgmii->ETNDzSGINTS;                                           /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        sgmii_mode = p_instance_ctrl->p_reg_sgmii->ETNDzSGOPMS;                                           /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
         if ((ETHER_TSN_SGINTS_RDY == sgmii_stat) ||
             ((ETHER_TSN_SGINTS_RDY_UNRDY == sgmii_stat) &&
              (ETH_TSN_SGOPMS_DATA_COM == (ETH_TSN_SGOPMS_XMIT_MASK & sgmii_mode))))
         {
-            p_instance_ctrl->p_reg_rmaca->MPIC = (p_instance_ctrl->p_reg_rmaca->MPIC & ~ETH_TSN_SGOPMS_SPEED_MASK) |
+            p_instance_ctrl->p_reg_rmaca->MPIC = (p_instance_ctrl->p_reg_rmaca->MPIC & ~ETH_TSN_SGOPMS_SPEED_MASK) | /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                                                  (sgmii_mode & ETH_TSN_SGOPMS_SPEED_MASK);
 
             /* PHY SGMII link-up */
@@ -4481,13 +4572,13 @@ BSP_INTERRUPT_ATTRIBUTE void r_ether_tsn_gerenal_isr (void)
         }
         else
         {
-            p_instance_ctrl->p_reg_rmaca->MPIC &= ~ETH_TSN_SGOPMS_SPEED_MASK;
+            p_instance_ctrl->p_reg_rmaca->MPIC &= ~ETH_TSN_SGOPMS_SPEED_MASK; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
             /* PHY SGMII link-down */
             r_ether_tsn_call_callback(p_instance_ctrl, ETHER_EVENT_LINK_OFF);
         }
 
-        p_instance_ctrl->p_reg_sgmii->ETNDzSGINTS = sgmii_stat;
+        p_instance_ctrl->p_reg_sgmii->ETNDzSGINTS = (uint8_t) sgmii_stat; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
     }
 
     /* Restore context if RTOS is used */

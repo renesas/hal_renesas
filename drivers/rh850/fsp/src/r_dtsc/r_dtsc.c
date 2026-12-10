@@ -692,46 +692,53 @@ static void r_dtsc_config_transfer_info (dtsc_instance_ctrl_t * p_ctrl, transfer
     /* Get config channel */
     uint8_t  channel          = p_extend->channel;
     uint32_t transfer_control =
-        p_info->transfer_control_cfg.transfer_control_b.transfer_mode |                                           /* PRQA S 4532 # DP_MSR_R-10.1_UC1 */
-        (p_info->transfer_control_cfg.transfer_control_b.transfer_data_size << DTSC_PRV_DTTCT_DS_OFFSET) |        /* PRQA S 4532, 4533 # DP_MSR_R-10.1_UC1, Rule-10.1 */
-        (p_info->transfer_control_cfg.transfer_control_b.src_addr_direction << DTSC_PRV_DTTCT_SACM_OFFSET) |      /* PRQA S 4532, 4533 # DP_MSR_R-10.1_UC1, Rule-10.1 */
-        (p_info->transfer_control_cfg.transfer_control_b.des_addr_direction << DTSC_PRV_DTTCT_DACM_OFFSET) |      /* PRQA S 4532, 4533 # DP_MSR_R-10.1_UC1, Rule-10.1 */
-        (p_info->transfer_control_cfg.transfer_control_b.reload_func_1 << DTSC_PRV_DTTCT_RLD1M_OFFSET) |          /* PRQA S 0499, 4532, 4533 # DP_MSR_R-12.2_UC1, DP_MSR_R-10.1_UC1, Rule-10.1 */
-        (p_info->transfer_control_cfg.transfer_control_b.reload_func_2 << DTSC_PRV_DTTCT_RLD2M_OFFSET) |          /* PRQA S 0499, 1861, 4532, 4533 # DP_MSR_R-12.2_UC1, Rule-10.4, DP_MSR_R-10.1_UC1, Rule-10.1 */
-        (p_info->transfer_control_cfg.transfer_control_b.transfer_completion_irq << DTSC_PRV_DTTCT_TCE_OFFSET) |  /* PRQA S 0499, 1851, 4532 # DP_MSR_R-12.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.1_UC1 */
-        (p_info->transfer_control_cfg.transfer_control_b.transfer_count_match_irq << DTSC_PRV_DTTCT_CCE_OFFSET) | /* PRQA S 0499, 1890, 4532 # DP_MSR_R-12.2_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
-        (p_info->transfer_control_cfg.transfer_control_b.chain_function << DTSC_PRV_DTTCT_CHNE_OFFSET) |          /* PRQA S 0499, 1851, 4532, 4533 # DP_MSR_R-12.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.1_UC1, Rule-10.1 */
-        (p_info->transfer_control_cfg.transfer_control_b.next_channel_to_chain << DTSC_PRV_DTTCT_CHNSEL_OFFSET) | /* PRQA S 0499, 1851, 4434, 4532 # DP_MSR_R-12.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.3_UC1, DP_MSR_R-10.1_UC1 */
-        (p_info->transfer_control_cfg.transfer_control_b.transfer_disable_in_error << DTSC_PRV_DTTCT_ESE_OFFSET); /* PRQA S 0499 # DP_MSR_R-12.2_UC1 */
+        (uint32_t) p_info->transfer_control_cfg.transfer_control_b.transfer_mode |
+        ((uint32_t) p_info->transfer_control_cfg.transfer_control_b.transfer_data_size << DTSC_PRV_DTTCT_DS_OFFSET) |
+        ((uint32_t) p_info->transfer_control_cfg.transfer_control_b.src_addr_direction << DTSC_PRV_DTTCT_SACM_OFFSET) |
+        ((uint32_t) p_info->transfer_control_cfg.transfer_control_b.des_addr_direction << DTSC_PRV_DTTCT_DACM_OFFSET) |
+        ((uint32_t) p_info->transfer_control_cfg.transfer_control_b.reload_func_1 << DTSC_PRV_DTTCT_RLD1M_OFFSET) | /* PRQA S 0499 # DP_MSR_R-12.2_UC1 */
+        ((uint32_t) p_info->transfer_control_cfg.transfer_control_b.reload_func_2 << DTSC_PRV_DTTCT_RLD2M_OFFSET) | /* PRQA S 0499, 1861 # DP_MSR_R-12.2_UC1, Rule-10.4 */
+        /* PRQA S 0499, 1851, 1890, 4434 ++ # DP_MSR_R-12.2_UC1 & DP_MSR_R-10.4_UC1 & DP_MSR_R-10.7_UC1 & DP_MSR_R-10.3_UC1 */
+        ((uint32_t) p_info->transfer_control_cfg.transfer_control_b.transfer_completion_irq <<
+            DTSC_PRV_DTTCT_TCE_OFFSET) |
+        ((uint32_t) p_info->transfer_control_cfg.transfer_control_b.transfer_count_match_irq <<
+            DTSC_PRV_DTTCT_CCE_OFFSET) |
+        ((uint32_t) p_info->transfer_control_cfg.transfer_control_b.chain_function << DTSC_PRV_DTTCT_CHNE_OFFSET) |
+        ((uint32_t) p_info->transfer_control_cfg.transfer_control_b.next_channel_to_chain <<
+            DTSC_PRV_DTTCT_CHNSEL_OFFSET) |
+        ((uint32_t) p_info->transfer_control_cfg.transfer_control_b.transfer_disable_in_error <<
+            DTSC_PRV_DTTCT_ESE_OFFSET);
+
+    /* PRQA S 0499, 1851, 1890, 4434 -- */
 
     /* Configure source address */
-    p_ctrl->p_reg->CH[channel].DTSA = (uint32_t) p_info->p_src;                                                   /* PRQA S 0326, 0662 # DP_MSR_R-11.6_UC1, DP_MSR_D-1.1_UC1 */
+    p_ctrl->p_reg->CH[channel].DTSA = (uint32_t) p_info->p_src;                        /* PRQA S 0326, 0662 # DP_MSR_R-11.6_UC1, DP_MSR_D-1.1_UC1 */
 
     /* Configure destination address */
-    p_ctrl->p_reg->CH[channel].DTDA = (uint32_t) p_info->p_dest;                                                  /* PRQA S 0326, 0662 # DP_MSR_R-11.6_UC1, DP_MSR_D-1.1_UC1 */
+    p_ctrl->p_reg->CH[channel].DTDA = (uint32_t) p_info->p_dest;                       /* PRQA S 0326, 0662 # DP_MSR_R-11.6_UC1, DP_MSR_D-1.1_UC1 */
 
     /* Configure DTSC number transfer and address reload count */
-    p_ctrl->p_reg->CH[channel].DTTC = (uint32_t) p_info->number_transfer |                                        /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
+    p_ctrl->p_reg->CH[channel].DTTC = (uint32_t) p_info->number_transfer |             /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
                                       ((uint32_t) p_info->addr_reload_count << DTSC_PRV_DTTC_ARC_OFFSET);
 
     /* Configure DTSC number reload transfer and reload address reload count */
-    p_ctrl->p_reg->CH[channel].DTRTC = (uint32_t) p_info->reload_number_transfer |                                /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
+    p_ctrl->p_reg->CH[channel].DTRTC = (uint32_t) p_info->reload_number_transfer |     /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
                                        ((uint32_t) p_info->reload_addr_reload_count << DTSC_PRV_DTRTC_RARC_OFFSET);
 
     /* Configure DTSC source reload address */
-    p_ctrl->p_reg->CH[channel].DTRSA = (uint32_t) p_info->p_reload_src_addr;                                      /* PRQA S 0326, 0662 # DP_MSR_R-11.6_UC1, DP_MSR_D-1.1_UC1 */
+    p_ctrl->p_reg->CH[channel].DTRSA = (uint32_t) p_info->p_reload_src_addr;           /* PRQA S 0326, 0662 # DP_MSR_R-11.6_UC1, DP_MSR_D-1.1_UC1 */
 
     /* Configure DTSC destination reload address */
-    p_ctrl->p_reg->CH[channel].DTRDA = (uint32_t) p_info->p_reload_des_addr;                                      /* PRQA S 0326, 0662 # DP_MSR_R-11.6_UC1, DP_MSR_D-1.1_UC1 */
+    p_ctrl->p_reg->CH[channel].DTRDA = (uint32_t) p_info->p_reload_des_addr;           /* PRQA S 0326, 0662 # DP_MSR_R-11.6_UC1, DP_MSR_D-1.1_UC1 */
 
     /* Configure DTSC transfer control register */
-    p_ctrl->p_reg->CH[channel].DTTCT = (uint32_t) transfer_control;                                               /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
+    p_ctrl->p_reg->CH[channel].DTTCT = (uint32_t) transfer_control;                    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
 
     /* Configure DTSC channel master setting register */
-    p_ctrl->p_reg->DTSCM_CH[channel] = (uint16_t) p_info->number_transfer_count_match;                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
+    p_ctrl->p_reg->DTSCM_CH[channel] = (uint16_t) p_info->number_transfer_count_match; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
 
     /* Configure DTSC transfer count compare register */
-    p_ctrl->p_reg->CH[channel].DTTCC = (uint16_t) p_info->number_transfer_count_match;                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
+    p_ctrl->p_reg->CH[channel].DTTCC = (uint16_t) p_info->number_transfer_count_match; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
 }
 
 /*******************************************************************************************************************//**
@@ -740,10 +747,10 @@ static void r_dtsc_config_transfer_info (dtsc_instance_ctrl_t * p_ctrl, transfer
  * @param[in]   p_ctrl         Pointer to control structure.
  *
  **********************************************************************************************************************/
-static void r_dtsc_clear_all_transfer_status (dtsc_instance_ctrl_t * p_ctrl)                                      /* PRQA S 3673 # Advisory R-8.13 */
+static void r_dtsc_clear_all_transfer_status (dtsc_instance_ctrl_t * p_ctrl)           /* PRQA S 3673 # Advisory R-8.13 */
 {
     /* Get config from control block */
-    dtsc_extended_cfg_t * p_extend = (dtsc_extended_cfg_t *) p_ctrl->p_cfg->p_extend;                             /* PRQA S 0311, 0316, 3678 # DP_MSR_R-11.8_UC1, Advisory R-11.5, Advisory R-8.13 */
+    dtsc_extended_cfg_t * p_extend = (dtsc_extended_cfg_t *) p_ctrl->p_cfg->p_extend;  /* PRQA S 0311, 0316, 3678 # DP_MSR_R-11.8_UC1, Advisory R-11.5, Advisory R-8.13 */
 
     /* Get config channel */
     uint8_t channel = p_extend->channel;
@@ -912,15 +919,15 @@ BSP_INTERRUPT_ATTRIBUTE void dtsc_transfer_isr (void) /* PRQA S 1503 # DP_MSR_R-
     uint8_t registers = p_extend->channel / 32U;
 
     /* Read interrupt status registers. */
-    uint32_t transfer_complete_irq    = p_dtsc_irq->PINT[registers];         /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
-    uint32_t transfer_count_match_irq = p_dtsc_irq->PINT4[registers];        /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
+    uint32_t transfer_complete_irq    = p_dtsc_irq->PINT[registers];                   /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
+    uint32_t transfer_count_match_irq = p_dtsc_irq->PINT4[registers];                  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
 
     if (0U != transfer_complete_irq)
     {
-        channel = ((SCH1R(transfer_complete_irq) - 1U) + (registers * 32U)); /* PRQA S 1820, 1891, 3469, 4461 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, Advisory D-4.9, DP_MSR_R-10.3_UC1 */
+        channel = (uint8_t) ((SCH1R(transfer_complete_irq) - 1U) + (registers * 32U)); /* PRQA S 1820, 1891, 3469, 4461 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, Advisory D-4.9, DP_MSR_R-10.3_UC1 */
 
         /* Get p_ctrl for the detected channel. */
-        p_ctrl = (dtsc_instance_ctrl_t *) gp_dtsc_isr_context[channel];      /* PRQA S 0316 # Advisory R-11.5 */
+        p_ctrl = (dtsc_instance_ctrl_t *) gp_dtsc_isr_context[channel];                /* PRQA S 0316 # Advisory R-11.5 */
         event  = TRANSFER_EVENT_TRANS_COMPLETION;
 
         /* Call user callback */
@@ -938,10 +945,10 @@ BSP_INTERRUPT_ATTRIBUTE void dtsc_transfer_isr (void) /* PRQA S 1503 # DP_MSR_R-
     /* Check if transfer count mach interrupt present in this channel  */
     else if (0U != transfer_count_match_irq)
     {
-        channel = ((SCH1R(transfer_count_match_irq) - 1U) + (registers * 32U)); /* PRQA S 1820, 1891, 3469, 4461 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, Advisory D-4.9, DP_MSR_R-10.3_UC1 */
+        channel = (uint8_t) ((SCH1R(transfer_count_match_irq) - 1U) + (registers * 32U)); /* PRQA S 1820, 1891, 3469, 4461 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, Advisory D-4.9, DP_MSR_R-10.3_UC1 */
 
         /* Get p_ctrl for the detected channel. */
-        p_ctrl = (dtsc_instance_ctrl_t *) gp_dtsc_isr_context[channel];         /* PRQA S 0316 # Advisory R-11.5 */
+        p_ctrl = (dtsc_instance_ctrl_t *) gp_dtsc_isr_context[channel];                   /* PRQA S 0316 # Advisory R-11.5 */
         event  = TRANSFER_EVENT_TRANS_COUNT_MATCH;
 
         /* Call user callback */
@@ -1054,23 +1061,23 @@ static void r_dtsc_set_hardware_request (dtsc_instance_ctrl_t * p_ctrl)
 static void r_dtsc_prv_select_group_for_act_src (dtsc_instance_ctrl_t * p_ctrl)
 {
     /* Initialization */
-    dtsc_extended_cfg_t * p_extend = (dtsc_extended_cfg_t *) p_ctrl->p_cfg->p_extend; /* PRQA S 0311, 0316, 3678 # DP_MSR_R-11.8_UC1, Advisory R-11.5, Advisory R-8.13 */
+    dtsc_extended_cfg_t * p_extend = (dtsc_extended_cfg_t *) p_ctrl->p_cfg->p_extend;      /* PRQA S 0311, 0316, 3678 # DP_MSR_R-11.8_UC1, Advisory R-11.5, Advisory R-8.13 */
     uint8_t               sel_register;
     uint8_t               sel_register_bit;
-    uint16_t              source        = p_extend->activation_source;                /* PRQA S 4424 # DP_MSR_R-10.3_UC1 */
-    uint8_t               request_group = source / DTSC_MAX_ACTIVATION_SOURCE;        /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
+    uint16_t              source        = p_extend->activation_source;                     /* PRQA S 4424 # DP_MSR_R-10.3_UC1 */
+    uint8_t               request_group = (uint8_t) (source / DTSC_MAX_ACTIVATION_SOURCE); /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
     volatile uint32_t   * sel_registers;
 
-    p_ctrl->p_hwsel = DTSC_PRV_REG_DEFSEL;                                            /* PRQA S 0306, 4461 # Advisory R-11.4, DP_MSR_R-10.3_UC1 */
+    p_ctrl->p_hwsel = DTSC_PRV_REG_DEFSEL;                                                 /* PRQA S 0306, 4461 # Advisory R-11.4, DP_MSR_R-10.3_UC1 */
 
     /* Select correct DTSSEL0 register array based on unit0 */
-    sel_registers = (volatile uint32_t *) (&p_ctrl->p_hwsel->DTSSEL0);                /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
+    sel_registers = (volatile uint32_t *) (&p_ctrl->p_hwsel->DTSSEL0);                     /* PRQA S 0662 # DP_MSR_D-1.1_UC1 */
 
     /* Calculate register index and bit offset */
     /* Select DTS transfer request group 0 */
     if (DTSC_TRANSFER_REQUEST_GROUP0 == request_group)
     {
-        sel_register     = source / 8U;                    /* PRQA S 4461, 4521 # DP_MSR_R-10.3_UC1, DP_MSR_R-10.1_UC1 */
+        sel_register     = (uint8_t) (source / 8U);        /* PRQA S 4461, 4521 # DP_MSR_R-10.3_UC1, DP_MSR_R-10.1_UC1 */
         sel_register_bit = (uint8_t) ((source % 8U) * 4U); /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
 
         /* Clear the corresponding bit */
@@ -1080,7 +1087,7 @@ static void r_dtsc_prv_select_group_for_act_src (dtsc_instance_ctrl_t * p_ctrl)
     else
     {
         source           = p_extend->activation_source - (request_group * DTSC_MAX_ACTIVATION_SOURCE); /* PRQA S 4461, 4521 # DP_MSR_R-10.3_UC1, DP_MSR_R-10.1_UC1 */
-        sel_register     = source / 8U;                                                                /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
+        sel_register     = (uint8_t) (source / 8U);                                                    /* PRQA S 4461 # DP_MSR_R-10.3_UC1 */
         sel_register_bit = (uint8_t) ((source % 8U) * 4U);
 
         /* Clear the corresponding bit */

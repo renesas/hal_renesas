@@ -50,9 +50,12 @@
 /** "RSEN" in ASCII, used to determine if channel is open. */
 #define RSENT_SENT_OPEN                                    (0x5253454EU)
 
+#if (BSP_FEATURE_RSENT_SENT_SPCO_SUPPORT)
+
 /** RSENT channel field: offset per channel and bit mask (2 bits per 4-bit field). */
-#define RSENT_CHANNEL_OFFSET_BITS                          (4U)   /* PRQA S 1534 # Advisory R-2.5 */
-#define RSENT_CHANNEL_BIT_MASK                             (0x3U) /* PRQA S 1534 # Advisory R-2.5 */
+ #define RSENT_CHANNEL_OFFSET_BITS                         (4U)
+ #define RSENT_CHANNEL_BIT_MASK                            (0x3U)
+#endif
 
 #define RSENT_PAIR_STRIDE                                  (R_RSENT2_BASE - R_RSENT0_BASE)
 #define RSENT_GROUP_GAP                                    (R_RSENT1_BASE - R_RSENT0_BASE)
@@ -62,13 +65,18 @@
 #define RSENT_SENT_RESET_TIMESTAMP                         (1U)
 
 /* RSENT Timestamp Select Register*/
-#define RSENT_SENT_TSSEL1                                  (2U)
-#define RSENT_SENT_TSSEL2                                  (3U)
-#define RSENT_SENT_TSSEL3                                  (4U)
-#define RSENT_SENT_TSSEL4                                  (5U)
-#define RSENT_SENT_TSSEL5                                  (6U)
-#define RSENT_SENT_TSSEL6                                  (7U)
-#define RSENT_SENT_TSSEL7                                  (8U)
+#if (4U != BSP_FEATURE_RSENT_SENT_RSENT_SENT_MSSEL_BITS)
+ #define RSENT_SENT_TSSEL1                                 (2U)
+#endif
+
+#if (1U == BSP_FEATURE_RSENT_SENT_HAS_EXTENDED_TSSEL)
+ #define RSENT_SENT_TSSEL2                                 (3U)
+ #define RSENT_SENT_TSSEL3                                 (4U)
+ #define RSENT_SENT_TSSEL4                                 (5U)
+ #define RSENT_SENT_TSSEL5                                 (6U)
+ #define RSENT_SENT_TSSEL6                                 (7U)
+ #define RSENT_SENT_TSSEL7                                 (8U)
+#endif
 
 #define RSENT_SENT_SPC_PULSE_LENGTH_MAX                    (128U)
 
@@ -81,8 +89,8 @@
  #define RSENT_SENT_TRANSFER_MSG_STAGING_MAX_COUNT         (64U)
 
 /* Number of SENT frames carrying one slow channel message */
- #define RSENT_SENT_SHORT_SERIAL_MSG_FRAMES                (CONFIG_SENT_RENESAS_RH850_SERIAL_SHORT_FRAME)
- #define RSENT_SENT_ENHANCED_SERIAL_MSG_FRAMES             (CONFIG_SENT_RENESAS_RH850_SERIAL_ENHANCED_FRAME)
+ #define RSENT_SENT_SHORT_SERIAL_MSG_FRAMES                (16U)
+ #define RSENT_SENT_ENHANCED_SERIAL_MSG_FRAMES             (18U)
 #endif
 
 /***********************************************************************************************************************
@@ -136,7 +144,7 @@ BSP_INTERRUPT_ATTRIBUTE void rsent_sent_eri_isr(void);
 
 /* Flat staging buffers used by transfer backed fast and slow channel reads */
 static uint32_t g_rsent_sent_fast_msg_transfer_staging[RSENT_SENT_TRANSFER_MSG_STAGING_MAX_COUNT];
-static uint32_t g_rsent_sent_slow_msg_transfer_staging[RSENT_SENT_TRANSFER_MSG_STAGING_MAX_COUNT];
+static uint32_t g_rsent_sent_slow_msg_transfer_staging[RSENT_SENT_TRANSFER_MSG_STAGING_MAX_COUNT]; /* PRQA S 3218 # Advisory R-8.9 */
 
 #endif
 
@@ -641,9 +649,9 @@ fsp_err_t R_RSENT_SENT_SlowMsgRead (sent_ctrl_t * const p_ctrl, void * p_dest, u
             FSP_ERROR_RETURN(0U == p_instance_ctrl->fast_msg_rx_number, FSP_ERR_IN_USE); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
             /* Slow channel messages are not extracted when no serial message format is configured */
-            FSP_ERROR_RETURN(
+            FSP_ERROR_RETURN(                                                            /* PRQA S 0662 # Required R-1.1 */
                 (uint32_t) SENT_SERIAL_MESSAGE_FORMAT_NO_SERIAL_MESSAGE != p_instance_ctrl->p_reg->CC_b.SMF,
-                FSP_ERR_INVALID_MODE); /* PRQA S 3432, 1881, 0662 # DP_MSR_R-20.7_UC1, DP_MSR_R-10.4_UC1, Required R-1.1 */
+                FSP_ERR_INVALID_MODE);                                                   /* PRQA S 3432, 1881, 0662 # DP_MSR_R-20.7_UC1, DP_MSR_R-10.4_UC1, Required R-1.1 */
 
             /* Pointer to the transfer information structure */
             transfer_info_t * p_info = p_transfer_rx->p_cfg->p_info;
@@ -651,6 +659,7 @@ fsp_err_t R_RSENT_SENT_SlowMsgRead (sent_ctrl_t * const p_ctrl, void * p_dest, u
             /* The transfer only counts frames. The message is read in the transfer callback when the hardware reports
              * new slow channel data. */
             uint32_t frames_per_msg;
+
             if ((uint32_t) SENT_SERIAL_MESSAGE_FORMAT_SHORT_SERIAL_MESSAGE == p_instance_ctrl->p_reg->CC_b.SMF) /* PRQA S 1881, 0662 # DP_MSR_R-10.4_UC1, Required R-1.1 */
             {
                 frames_per_msg = RSENT_SENT_SHORT_SERIAL_MSG_FRAMES;
@@ -659,6 +668,9 @@ fsp_err_t R_RSENT_SENT_SlowMsgRead (sent_ctrl_t * const p_ctrl, void * p_dest, u
             {
                 frames_per_msg = RSENT_SENT_ENHANCED_SERIAL_MSG_FRAMES;
             }
+
+            /* Reject reads that do not fit into the slow message staging buffer */
+            FSP_ERROR_RETURN(RSENT_SENT_TRANSFER_MSG_STAGING_MAX_COUNT >= frames_per_msg, FSP_ERR_INVALID_SIZE); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
             /* Set the destination address for the transfer to the flat staging buffer */
             p_transfer_rx->p_cfg->p_info->p_dest = (uint32_t *) &g_rsent_sent_slow_msg_transfer_staging[0];
@@ -774,7 +786,7 @@ fsp_err_t R_RSENT_SENT_SPCWrite (sent_ctrl_t * const p_ctrl, uint8_t const pulse
  * @retval    FSP_ERR_ASSERTION              Pointer to control block is NULL.
  * @retval    FSP_ERR_NOT_OPEN               The control block has not been opened.
  **********************************************************************************************************************/
-fsp_err_t R_RSENT_SENT_Select_SPCO (sent_ctrl_t * const p_ctrl, sent_spco_mode_t const mode) /* PRQA S 1505, 3206 # Advisory R-8.7, Advisory R-2.7 */
+fsp_err_t R_RSENT_SENT_Select_SPCO (sent_ctrl_t * const p_ctrl, sent_spco_mode_t const mode) /* PRQA S 1505, 3206, 3673 # Advisory R-8.7, Advisory R-2.7, Advisory R-8.13 */
 {
 #if (BSP_FEATURE_RSENT_SENT_SPCO_SUPPORT)                                                    /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
     rsent_sent_instance_ctrl_t * p_instance_ctrl = (rsent_sent_instance_ctrl_t *) p_ctrl;
@@ -802,6 +814,8 @@ fsp_err_t R_RSENT_SENT_Select_SPCO (sent_ctrl_t * const p_ctrl, sent_spco_mode_t
 
     return FSP_SUCCESS;
 #else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
+    FSP_PARAMETER_NOT_USED(mode);
 
     return FSP_ERR_UNSUPPORTED;
 #endif
@@ -1209,8 +1223,8 @@ static fsp_err_t r_rsent_set_timestamp_master (sent_ctrl_t * const      p_ctrl,
     rsent_sent_extended_cfg_t  * p_extend        = (rsent_sent_extended_cfg_t *) p_cfg->p_extend; /* PRQA S 0311, 0316, 3678 # DP_MSR_R-11.8_UC1, Advisory R-11.5, Advisory R-8.13 */
 
     /* Pointer to register and composite value for register setting */
-    volatile uint32_t * rsent_mssel_reg;
-    uint32_t            rsent_mssel_shift;
+    volatile uint32_t * rsent_mssel_reg   = NULL;
+    uint32_t            rsent_mssel_shift = 0U;
     uint32_t            rsent_mssel_tmp;
     uint32_t            rsent_mssel_mask;
     uint32_t            rsent_mssel_value;
@@ -1290,6 +1304,9 @@ static fsp_err_t r_rsent_set_timestamp_master (sent_ctrl_t * const      p_ctrl,
                             BSP_FEATURE_RSENT_SENT_RSENT_SENT_MSSEL_BITS;
     }
 #endif
+
+    /* Channel is not covered by any timestamp selection register on this MCU */
+    FSP_ERROR_RETURN(NULL != rsent_mssel_reg, FSP_ERR_INVALID_CHANNEL);
 
     /* Prepare a mask for the 5 bits corresponding to this channel */
     rsent_mssel_mask = RSENT_SENT_SELB_RSENT0_MASTER_SELECTION_MASK << rsent_mssel_shift; /* PRQA S 4491 # DP_MSR_R-10.6_UC1 */
@@ -1526,12 +1543,12 @@ static void r_rsent_sent_spc_timer_callback (timer_callback_args_t * p_callback_
 
 /*******************************************************************************************************************//**
  * Callback function for RSENT transfer completion.
- * When a transfer completes, it invokes the user callback function
- * with the event code SENT_EVENT_FAST_CHANNEL_RX_COMPLETE or SENT_EVENT_SLOW_CHANNEL_RX_COMPLETE.
+ * When a transfer completes, it invokes the user callback function with the event code SENT_EVENT_FAST_CHANNEL_RX_COMPLETE.
  **********************************************************************************************************************/
-static void r_rsent_sent_transfer_callback (transfer_callback_args_t * p_args) /* PRQA S 3673 # Advisory R-8.13 */
+static void r_rsent_sent_transfer_callback (transfer_callback_args_t * p_args)                                       /* PRQA S 3673 # Advisory R-8.13 */
 {
-    if ((TRANSFER_EVENT_TRANS_END_FLAG == p_args->event) || (TRANSFER_EVENT_TRANS_COMPLETION == p_args->event))
+    if ((TRANSFER_EVENT_TRANS_END_FLAG == (TRANSFER_EVENT_TRANS_END_FLAG & p_args->event)) ||                        /* PRQA S 1881, 4522 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.1_UC1 */
+        (TRANSFER_EVENT_TRANS_COMPLETION == (TRANSFER_EVENT_TRANS_COMPLETION & p_args->event)))                      /* PRQA S 1881, 4522 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.1_UC1 */
     {
         /* Retrieve the RSENT control block from the callback context */
         rsent_sent_instance_ctrl_t * p_instance_ctrl = (rsent_sent_instance_ctrl_t *) (uintptr_t) p_args->p_context; /* PRQA S 0306 # Advisory R-11.4 */

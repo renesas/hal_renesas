@@ -225,15 +225,15 @@ fsp_err_t R_SSI_Open (i2s_ctrl_t * const p_ctrl, i2s_cfg_t const * const p_cfg) 
     /* Set Frame Word Number when communication format is TDM format. */
     if (SSI_COMMUNICATION_FORMAT_TDM == p_extend->communication_format)
     {
-        ssicr |= (p_extend->frame_word_number << SSI_PRV_SSICR_FRM_BIT); /* PRQA S 1821, 4523, 4532 # DP_MSR_R-10.4_UC1 */
+        ssicr |= ((uint32_t) p_extend->frame_word_number << SSI_PRV_SSICR_FRM_BIT); /* PRQA S 1821, 4523, 4532 # DP_MSR_R-10.4_UC1 */
     }
     /* Enable bit BCKP when communication format is Monaural format. */
     else if (SSI_COMMUNICATION_FORMAT_MONAURAL == p_extend->communication_format)
     {
-        ssicr |= (1U << SSI_PRV_SSICR_BCKP_BIT);                                /* PRQA S 0499 # DP_MSR_R-12.2_UC1 */
+        ssicr |= (1U << SSI_PRV_SSICR_BCKP_BIT);                                           /* PRQA S 0499 # DP_MSR_R-12.2_UC1 */
 
         /* Set bit Selects serial data delay when communication format is Monaural format*/
-        ssicr |= (p_extend->frametype_monauralformat << SSI_PRV_SSICR_DEL_BIT); /* PRQA S 1821, 4523, 4532 # DP_MSR_R-10.4_UC1 */
+        ssicr |= ((uint32_t) p_extend->frametype_monauralformat << SSI_PRV_SSICR_DEL_BIT); /* PRQA S 1821, 4523, 4532 # DP_MSR_R-10.4_UC1 */
     }
     /*Disable bit LRCKP Bit when communication format is I2S format */
     else

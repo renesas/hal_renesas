@@ -35,8 +35,8 @@
 
 #define ADCK_ADTSTCR_AD_TIMER_SW_START                  (0x1U)
 
-#define ADCK_SGVCPR_VCSP_MASK                           (0x3F)
-#define ADCK_SGVCPR_VCEP_MASK                           (0x3F)
+#define ADCK_SGVCPR_VCSP_MASK                           (0x3FU)
+#define ADCK_SGVCPR_VCEP_MASK                           (0x3FU)
 #define ADCK_SGVCPR_VCEP_POS                            (8U)
 
 #define ADCK_SGCR_HW_TRIGGER_ENABLE                     (0x1U)
@@ -469,17 +469,17 @@ fsp_err_t R_ADCK_ScanCfg (adc_ctrl_t * const p_ctrl, void const * const p_scan_g
         if (NULL != p_sgx_cfg)
         {
             /* Setting start and end virtual channel pointers for scan group x */
-            *((uint16_t *) ADCK_SG_REG_ADDR(&p_reg->ADCKnSGVCPR0, scan_group)) =                             /* PRQA S 0310, 0312, 0488, 0662, 3305, 3395, 3469, 4434 # Dir-1.1, Rule-1.2, Dir-4.9, Rule-10.3, Rule-11.3, Rule-11.8, Rule-12.1, Rule-18.4 */
-                                                                                 (p_sgx_cfg->start_vc_ptr &  /* PRQA S 1861, 4542 # Rule-10.1, Rule-10.4 */
-                                                                                  ADCK_SGVCPR_VCSP_MASK) |   /* PRQA S 1861, 4532, 4542 # Rule-10.1, Rule-10.4 */
-                                                                                 ((p_sgx_cfg->end_vc_ptr &   /* PRQA S 1861, 4542 # Rule-10.1, Rule-10.4 */
-                                                                                   ADCK_SGVCPR_VCEP_MASK) << /* PRQA S 4533 # Rule-10.1 */
-                                                                                  ADCK_SGVCPR_VCEP_POS);     /* PRQA S 1861, 4533, 4542 # Rule-10.1, Rule-10.4 */
+            *((uint16_t *) ADCK_SG_REG_ADDR(&p_reg->ADCKnSGVCPR0, scan_group)) =                                         /* PRQA S 0310, 0312, 0488, 0662, 3305, 3395, 3469, 4434 # Dir-1.1, Rule-1.2, Dir-4.9, Rule-10.3, Rule-11.3, Rule-11.8, Rule-12.1, Rule-18.4 */
+                                                                                 (uint16_t) ((p_sgx_cfg->start_vc_ptr &  /* PRQA S 1861, 4542, 4391 # Rule-10.1, Rule-10.4, Rule-10.8 */
+                                                                                              ADCK_SGVCPR_VCSP_MASK) |   /* PRQA S 1861, 4532, 4542 # Rule-10.1, Rule-10.4 */
+                                                                                             ((p_sgx_cfg->end_vc_ptr &   /* PRQA S 1861, 4542 # Rule-10.1, Rule-10.4 */
+                                                                                               ADCK_SGVCPR_VCEP_MASK) << /* PRQA S 4533, 0499 # Rule-10.1, Rule-12.2 */
+                                                                                              ADCK_SGVCPR_VCEP_POS));    /* PRQA S 1861, 4533, 4542 # Rule-10.1, Rule-10.4 */
 
             /* Setting scan cycles for scan group in multi-cycle scan mode */
-            if (ADCK_SG_SCAN_MODE_MULTICYLE == p_sgx_cfg->sg_ctrl.sgcr_b.scan_mode)                          /* PRQA S 1881 # Rule-10.4 */
+            if (ADCK_SG_SCAN_MODE_MULTICYLE == p_sgx_cfg->sg_ctrl.sgcr_b.scan_mode)                                      /* PRQA S 1881 # Rule-10.4 */
             {
-                *ADCK_SG_REG_ADDR(&p_reg->ADCKnSGMCYCR0, scan_group) = p_sgx_cfg->scan_cycle;                /* PRQA S 0312, 0488, 0662, 3395, 3469 # Dir-1.1, Rule-1.2, Dir-4.9, Rule-11.8, Rule-12.1, Rule-18.4 */
+                *ADCK_SG_REG_ADDR(&p_reg->ADCKnSGMCYCR0, scan_group) = p_sgx_cfg->scan_cycle;                            /* PRQA S 0312, 0488, 0662, 3395, 3469 # Dir-1.1, Rule-1.2, Dir-4.9, Rule-11.8, Rule-12.1, Rule-18.4 */
             }
             else
             {
@@ -968,8 +968,10 @@ fsp_err_t R_ADCK_Read32 (adc_ctrl_t * const p_ctrl, adc_channel_t const reg_id, 
     /* Check if number of channel is even */
     if (0U == ((uint32_t) reg_id) % 2U)                                                          /* PRQA S 3397 # Rule-12.1 */
     {
-        /* Write data of channels reg_id and reg_id + 1 into p_data */
-        *p_data = *(uint32_t *) (&p_reg->ADCKnDR[reg_id]);                                       /* PRQA S 0310, 0311, 0312, 0662, 3305 # Dir-1.1, Rule-1.2, Rule-11.3, Rule-11.8 */
+        /* Write data of channels reg_id and reg_id + 1 into p_data.
+         * Read them by one 32-bit access: when read & clear is enabled, a 16-bit read clears both registers. */
+        uint32_t const volatile * p_dr32 = (uint32_t const volatile *) &p_reg->ADCKnDR[0];       /* PRQA S 0310, 0662, 3305 # Dir-1.1, Rule-1.2, Rule-11.3 */
+        *p_data = p_dr32[((uint32_t) reg_id) / 2U];
     }
     else
     {
@@ -982,7 +984,7 @@ fsp_err_t R_ADCK_Read32 (adc_ctrl_t * const p_ctrl, adc_channel_t const reg_id, 
 
 /*******************************************************************************************************************//**
  * Read PWM-Diag data register to p_data
- *
+ * @note On variants other than 0x1000U, this function returns FSP_ERR_UNSUPPORTED.
  * @param[in] p_ctrl                       Pointer to ADCK instance control
  * @param[in] p_data                       Pointer to variable to store read data
  * @retval    FSP_SUCCESS                  The read operation is performed successfully.
@@ -991,7 +993,7 @@ fsp_err_t R_ADCK_Read32 (adc_ctrl_t * const p_ctrl, adc_channel_t const reg_id, 
  * @retval    FSP_ERR_NOT_INITIALIZED      Scan groups is not initialized by @ref adc_api_t::scanCfg
  * @retval    FSP_ERR_PWM_DIAG_DISABLED    PWM-Diag is disabled.
  **********************************************************************************************************************/
-fsp_err_t R_ADCK_PWMDiagRead (adc_ctrl_t * const p_ctrl, uint16_t * const p_data) /* PRQA S 1503, 3206 # Rule-2.1, Rule-2.7 */
+fsp_err_t R_ADCK_PWMDiagRead (adc_ctrl_t * const p_ctrl, uint16_t * const p_data) /* PRQA S 1503, 3206, 3673 # Rule-2.1, Rule-2.7, Rule-8.13 */
 {
 #if (BSP_FEATURE_ADCK_SUPPORTED_VARIANT == 0x1000U)                               /* PRQA S 3332 # Rule-20.9 */
     adck_instance_ctrl_t * p_instance_ctrl = (adck_instance_ctrl_t *) p_ctrl;
@@ -1012,11 +1014,16 @@ fsp_err_t R_ADCK_PWMDiagRead (adc_ctrl_t * const p_ctrl, uint16_t * const p_data
  #endif                                /* ADCK_CFG_PARAM_CHECKING_ENABLE */
 
     R_ADCK1_Type * p_reg = p_instance_ctrl->p_reg;
-
     *p_data = p_reg->ADCKnPWDDR;
-#endif
 
     return FSP_SUCCESS;
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
+
+    FSP_PARAMETER_NOT_USED(p_data);
+
+    return FSP_ERR_UNSUPPORTED;
+#endif
 }
 
 /*******************************************************************************************************************//**

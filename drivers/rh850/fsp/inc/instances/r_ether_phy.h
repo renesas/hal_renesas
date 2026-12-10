@@ -40,6 +40,13 @@ typedef uint32_t ether_phy_tick_type;
 /* OS Tick reference type */
 typedef ether_phy_tick_type ether_phy_tick_ref_type;                                                                     /* PRQA S 1535 # Advisory R-2.3 */
 
+/** SGMII auto-negotiation between the MAC and the PHY (88E1112) */
+typedef enum e_ether_phy_sgmii_an                                                                                        /* PRQA S 1536 # Advisory R-2.4 */
+{
+    ETHER_PHY_SGMII_AN_ENABLE = 0,                                                                                       ///< The SGMII auto-negotiation is enabled in the PHY
+    ETHER_PHY_SGMII_AN_BYPASS = 1,                                                                                       ///< The SGMII auto-negotiation is bypassed in the PHY (the MAC does not auto-negotiate)
+} ether_phy_sgmii_an_t;
+
 /** Initialization state for read/write */
 typedef enum e_ether_phy_interface_status                                                                                /* PRQA S 1536 # Advisory R-2.4 */
 {
@@ -88,6 +95,7 @@ typedef struct st_ether_phy_extended_cfg                                        
     ether_phy_eth_reg_t         eth_reg;                                                                                 ///< Interface type is ETH IP
     void (* p_mdio_read)(uint8_t phy_addr, uint32_t reg_addr, uint32_t * p_data);                                        ///< Custom MDIO read callback. NULL uses the hardware MDIO controller.
     void (* p_mdio_write)(uint8_t phy_addr, uint32_t reg_addr, uint32_t data);                                           ///< Custom MDIO write callback. NULL uses the hardware MDIO controller.
+    ether_phy_sgmii_an_t sgmii_an;                                                                                       ///< SGMII auto-negotiation between the MAC and the PHY (88E1112)
 } ether_phy_extended_cfg_t;
 
 /**********************************************************************************************************************

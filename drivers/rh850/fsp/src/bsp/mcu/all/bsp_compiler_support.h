@@ -197,11 +197,11 @@
   #define BSP_SECTION_STACK            ///< Placeholder: stack section tag
  #endif
 
-#elif defined(__GNUC__)
+#elif (defined(__HIGHTEC__) && defined(__clang__))
 
 /* Create the pragma inline statement with the function name as argument */
  #define BSP_PRAGMA_SECTION_OPTION_BYTE           ".OPBT_top"                                            ///< Section name: option bytes (used for BSP_PRAGMA_PLACE_IN_SECTION)
- #define BSP_PRAGMA_SECTION_DEFAULT               "default"                                              ///< Default section (used for BSP_PRAGMA_PLACE_IN_SECTION)
+ #define BSP_PRAGMA_SECTION_DEFAULT               ""                                                     ///< Reset section to compiler default (empty string required by #pragma clang section)
  #define BSP_PRAGMA_SECTION_CRUN_CODE_TEXT        ".CRUN_CODE.text"                                      ///< CRUN text section (used for BSP_PRAGMA_PLACE_IN_SECTION)
  #define BSP_PRAGMA_SECTION_CRUN_CODE_DATA        ".CRUN_CODE.data"                                      ///< CRUN data section (used for BSP_PRAGMA_PLACE_IN_SECTION)
  #define BSP_PRAGMA_SECTION_CRUN_CODE_ROM_DATA    ".CRUN_CODE.rodata"                                    ///< CRUN read-only data section (used for BSP_PRAGMA_PLACE_IN_SECTION)
@@ -236,6 +236,9 @@
  #define BSP_NO_INLINE                            __attribute__((noinline))                              ///< Prevent function inlining
  #define BSP_ALIGN_VARIABLE(x)                     __attribute__((aligned(x)))                           ///< Force variable alignment to x-byte boundary
 
+ #define BSP_SECTION_FENMI_TEXT                   "FENMI.text"                                           ///< Section name for FENMI handler code
+ #define BSP_SECTION_FEINT_TEXT                   "FEINT.text"                                           ///< Section name for FEINT handler code
+
  #define BSP_SECTION_STACK_PE0_BSS                ".pe0_stack.bss"                                       ///< Section name for stack (PE0)
  #define BSP_SECTION_STACK_PE1_BSS                ".pe1_stack.bss"                                       ///< Section name for stack (PE1)
  #define BSP_SECTION_STACK_PE2_BSS                ".pe2_stack.bss"                                       ///< Section name for stack (PE2)
@@ -255,7 +258,7 @@
  #define BSP_SECTION_OPTION_BYTE                  ".OPBT_top"                                            ///< Section name: option bytes (used for BSP_PLACE_IN_SECTION)
  #define BSP_SECTION_CRUN_CODE_TEXT               ".CRUN_CODE.text"                                      ///< CRUN text section tag (compiler-specific) (used for BSP_PLACE_IN_SECTION)
  #define BSP_SECTION_CRUN_CODE_DATA               ".CRUN_CODE.data"                                      ///< CRUN data section tag (compiler-specific) (used for BSP_PLACE_IN_SECTION)
- #define BSP_SECTION_CRUN_CODE_ROM_DATA           ".CRUN_CODE.const"                                     ///< CRUN ROM-data section tag (compiler-specific) (used for BSP_PLACE_IN_SECTION)
+ #define BSP_SECTION_CRUN_CODE_ROM_DATA           ".CRUN_CODE.rodata"                                    ///< CRUN ROM-data section tag (compiler-specific) (used for BSP_PLACE_IN_SECTION)
  #define BSP_SECTION_CRUN_CODE_BSS                ".CRUN_CODE.bss"                                       ///< CRUN BSS section tag (compiler-specific) (used for BSP_PLACE_IN_SECTION)
  #define BSP_SECTION_CRUN_INTVECT_PE0             ".CRUN_inttable_PE0.data"                              ///< CRUN interrupt table (PE0) (used for BSP_PLACE_IN_SECTION)
 
@@ -263,7 +266,7 @@
 
 /* Heap section */
  #ifndef BSP_SECTION_HEAP
-  #define BSP_SECTION_HEAP                        ".heap"                                                ///< Section name for heap
+  #define BSP_SECTION_HEAP                        ".main_heap"                                           ///< Section name for heap
  #endif
 
 /* Stack section */

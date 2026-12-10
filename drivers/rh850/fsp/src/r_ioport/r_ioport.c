@@ -1787,6 +1787,8 @@ fsp_err_t R_IOPORT_PinsCfg (ioport_ctrl_t * const p_ctrl, const ioport_cfg_t * p
     FSP_ERROR_RETURN(IOPORT_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);
     FSP_ASSERT(NULL != p_cfg);
     FSP_ASSERT(NULL != p_cfg->p_pin_cfg_data);
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
 #endif
 
     /* Configure I/O port pins according to configuration settings */
@@ -1813,6 +1815,8 @@ fsp_err_t R_IOPORT_PinCfg (ioport_ctrl_t * const p_ctrl, bsp_io_port_pin_t pin, 
     ioport_instance_ctrl_t const * p_instance_ctrl = (ioport_instance_ctrl_t const *) p_ctrl; /* PRQA S 0316 # Advisory R-11.5 */
     FSP_ASSERT(NULL != p_instance_ctrl);
     FSP_ERROR_RETURN(IOPORT_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
 #endif
 
     R_BSP_PinAccessEnable();
@@ -1843,6 +1847,8 @@ fsp_err_t R_IOPORT_PinRead (ioport_ctrl_t * const p_ctrl, bsp_io_port_pin_t pin,
     FSP_ASSERT(NULL != p_instance_ctrl);
     FSP_ERROR_RETURN(IOPORT_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);
     FSP_ASSERT(NULL != p_pin_value);
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
 #endif
 
     /* Read current logic level from the specified pin */
@@ -1874,6 +1880,8 @@ fsp_err_t R_IOPORT_PortRead (ioport_ctrl_t * const p_ctrl, bsp_io_port_t port, i
     FSP_ASSERT(NULL != p_instance_ctrl);
     FSP_ERROR_RETURN(IOPORT_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);
     FSP_ASSERT(NULL != p_port_value);
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
 #endif
 
     if ((uint32_t) BSP_IO_PORT_TYPE_PORT == port_type)
@@ -1930,6 +1938,8 @@ fsp_err_t R_IOPORT_PortWrite (ioport_ctrl_t * const p_ctrl, bsp_io_port_t port, 
     FSP_ASSERT(NULL != p_instance_ctrl);
     FSP_ERROR_RETURN(IOPORT_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);
     FSP_ERROR_RETURN(mask > (ioport_size_t) 0, FSP_ERR_INVALID_ARGUMENT);
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
 #endif
 
     R_BSP_PinAccessEnable();
@@ -1980,6 +1990,8 @@ fsp_err_t R_IOPORT_PinWrite (ioport_ctrl_t * const p_ctrl, bsp_io_port_pin_t pin
     ioport_instance_ctrl_t const * p_instance_ctrl = (ioport_instance_ctrl_t const *) p_ctrl;           /* PRQA S 0316 # Advisory R-11.5 */
     FSP_ASSERT(NULL != p_instance_ctrl);
     FSP_ERROR_RETURN(IOPORT_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
 #endif
     R_BSP_PinAccessEnable();
     R_BSP_PortWriteEnable((bsp_io_port_t) pin);  /* PRQA S 4322 # Advisory R-10.5 */
@@ -2020,6 +2032,8 @@ fsp_err_t R_IOPORT_PortDirectionSet (ioport_ctrl_t * const p_ctrl, /* PRQA S 150
     FSP_ASSERT(NULL != p_instance_ctrl);
     FSP_ERROR_RETURN(IOPORT_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);
     FSP_ERROR_RETURN(mask > (uint16_t) 0, FSP_ERR_INVALID_ARGUMENT);
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
 #endif
 
     R_BSP_PinAccessEnable();
@@ -2141,6 +2155,8 @@ fsp_err_t R_IOPORT_NoiseFilterEnable (ioport_ctrl_t * const p_ctrl, ioport_filte
     FSP_ERROR_RETURN(IOPORT_DNF_ELEMENT(g_ioport_dnf_enable_table) > (uint32_t) filter_signal,            /* PRQA S 3469 # Advisory D-4.9 */
                      FSP_ERR_INVALID_ARGUMENT);
     FSP_ERROR_RETURN(NULL != g_ioport_dnf_enable_table[filter_signal].p_reg_dnfa_en, FSP_ERR_INVALID_ARGUMENT);
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
 #endif
 
     /* Enable noise filter for input signal */
@@ -2169,6 +2185,8 @@ fsp_err_t R_IOPORT_NoiseFilterDisable (ioport_ctrl_t * const p_ctrl, ioport_filt
     FSP_ERROR_RETURN(IOPORT_DNF_ELEMENT(g_ioport_dnf_enable_table) > (uint32_t) filter_signal, /* PRQA S 3469 # Advisory D-4.9 */
                      FSP_ERR_INVALID_ARGUMENT);
     FSP_ERROR_RETURN(NULL != g_ioport_dnf_enable_table[filter_signal].p_reg_dnfa_en, FSP_ERR_INVALID_ARGUMENT);
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
 #endif
 
     /* Disable noise filter for input signal */
@@ -2195,8 +2213,11 @@ fsp_err_t R_IOPORT_NoiseFilterCfg (ioport_ctrl_t * const       p_ctrl, /* PRQA S
     ioport_instance_ctrl_t const * p_instance_ctrl = (ioport_instance_ctrl_t const *) p_ctrl;  /* PRQA S 0316 # Advisory R-11.5 */
     FSP_ASSERT(NULL != p_instance_ctrl);
     FSP_ERROR_RETURN(IOPORT_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);
+    FSP_ASSERT(NULL != p_filter_cfg);
     FSP_ERROR_RETURN(IOPORT_DNF_ELEMENT(g_ioport_dnf_enable_table) > (uint32_t) filter_signal, /* PRQA S 3469 # Advisory D-4.9 */
                      FSP_ERR_INVALID_ARGUMENT);
+#else
+    FSP_PARAMETER_NOT_USED(p_ctrl);
 #endif
     ioport_filter_sample_t    number_sample  = p_filter_cfg->number_sample;
     ioport_filter_clock_div_t sampling_clock = p_filter_cfg->sampling_clock;

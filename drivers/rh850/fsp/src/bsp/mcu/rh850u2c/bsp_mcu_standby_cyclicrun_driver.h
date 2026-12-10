@@ -22,6 +22,10 @@ FSP_HEADER
  * Macro definitions
  **********************************************************************************************************************/
 
+/* The number of CLK_CPU cycles per software delay loop in cyclic mode (nop, nop, loop executed from CRUN RAM).
+ *  Measured value, see bsp_cyclicrun_prv_software_delay_loop(). */
+ #define BSP_PRV_CYCLICRUN_DELAY_LOOP_CYCLES    (95U)
+
 /* PRQA S 0292 ++ # DP_MSR_D-1.1_UC1 */
 
 /*******************************************************************************************************************//**

@@ -46,11 +46,6 @@
 /**********************************************************************************************************************
  * Typedef definitions
  *********************************************************************************************************************/
-#if defined(__ARMCC_VERSION) || defined(__ICCARM__)
-typedef void (BSP_CMSE_NONSECURE_CALL * iic_b_slave_prv_ns_callback)(i2c_slave_callback_args_t * p_args);
-#elif defined(__GNUC__)
-typedef BSP_CMSE_NONSECURE_CALL void (*volatile iic_b_slave_prv_ns_callback)(i2c_slave_callback_args_t * p_args);
-#endif
 
 /**********************************************************************************************************************
  * Private function prototypes
@@ -504,14 +499,16 @@ static void iic_b_slave_callback_request (iic_b_slave_instance_ctrl_t * const p_
     p_ctrl->p_reg->BIE_b.TODIE = 1U;                                                                 /* PRQA S 0662 # Required R-1.1/1.2 */
 }
 
+#if IIC_B_SLAVE_CFG_TRANSFER_SUPPORT_ENABLE                                                          /* PRQA S 3332 # Required R-20.9 */
+
 /*******************************************************************************************************************//**
  * Transmit data empty interrupt routine called when the transfer API transfer is completed.
  *
  * @param[in]     p_args     Pointer to callback.
  **********************************************************************************************************************/
+
 void iic_b_slave_txi_transfer_callback (transfer_callback_args_t * p_args)                           /* PRQA S 1505, 3673, 3206, 3408, 1503 # Advisory R-8.7, Advisory R-8.13, Advisory R-2.7, Required R-8.4, Required R-2.1 */
 {
-#if IIC_B_SLAVE_CFG_TRANSFER_SUPPORT_ENABLE                                                          /* PRQA S 3332 # Required R-20.9 */
     IRQn_Type irq = *(IRQn_Type *) (p_args->p_context);                                              /* PRQA S 0311, 0316 # Required R-11.8, Advisory R-11.5 */
 
     /* Recover ISR context saved in open. */
@@ -522,17 +519,20 @@ void iic_b_slave_txi_transfer_callback (transfer_callback_args_t * p_args)      
         R_BSP_IrqStatusClear(p_ctrl->p_cfg->txi_irq);
         iic_b_txi_slave(p_ctrl);
     }
-#endif
 }
+
+#endif
+
+#if IIC_B_SLAVE_CFG_TRANSFER_SUPPORT_ENABLE                                                          /* PRQA S 3332 # Required R-20.9 */
 
 /*******************************************************************************************************************//**
  * Receive data interrupt routine called when the transfer API transfer is completed.
  *
  * @param[in]     p_args     Pointer to callback.
  **********************************************************************************************************************/
+
 void iic_b_slave_rxi_transfer_callback (transfer_callback_args_t * p_args)                           /* PRQA S 1505, 3673, 3206, 3408, 1503 # Advisory R-8.7, Advisory R-8.13, Advisory R-2.7, Required R-8.4, Required R-2.1 */
 {
-#if IIC_B_SLAVE_CFG_TRANSFER_SUPPORT_ENABLE                                                          /* PRQA S 3332 # Required R-20.9 */
     IRQn_Type irq = *(IRQn_Type *) (p_args->p_context);                                              /* PRQA S 0311, 0316 # Required R-11.8, Advisory R-11.5 */
     iic_b_slave_instance_ctrl_t * p_ctrl = (iic_b_slave_instance_ctrl_t *) R_FSP_IsrContextGet(irq); /* PRQA S 0316 # Advisory R-11.5 */
 
@@ -543,8 +543,9 @@ void iic_b_slave_rxi_transfer_callback (transfer_callback_args_t * p_args)      
         /* Now that the transfer using transfer API is finished, enable the corresponding IRQ. */
         iic_b_rxi_slave(p_ctrl);
     }
-#endif
 }
+
+#endif
 
 /******************************************************************************************************************//**
  * Performs the hardware initialization sequence when operating as a slave (see Section 27.3.2.1

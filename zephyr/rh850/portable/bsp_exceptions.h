@@ -47,7 +47,7 @@ extern "C" {
   #define BSP_FEINT_INTERRUPT_ATTRIBUTE      _Pragma("ghs interrupt(FE)") ///< FEINT interrupt attribute placeholder for GHS
   #define BSP_FENMI_INTERRUPT_ATTRIBUTE      _Pragma("ghs interrupt(FE)") ///< FENMI interrupt attribute placeholder for GHS
 
- #elif defined(__GNUC__)
+#elif (defined(__HIGHTEC__) && defined(__clang__))
 
 /** Pragma to support for interrupt function */
   #define BSP_INTERRUPT_ATTRIBUTE            __attribute__((interrupt))          ///< General interrupt attribute for HighTec

@@ -35,7 +35,9 @@ FSP_HEADER
 #define CANFD_TXMB_INT_REG_MAX            (3U)
 #define CANFD_TX_QUEUE_NUM                (6U)
 #define CANFD_PNF_DATA_PER_REG_NUM        (4U)
-#if BSP_FEATURE_CANFD_NUM_CHANNELS > (8U)
+
+/* Channel slots per unit. Devices with more than one unit, or with non-contiguous channels on the package use all 8 slots of a unit. */
+#if (BSP_FEATURE_CANFD_NUM_CHANNELS > (8U)) || defined(BSP_FEATURE_CANFD_VALID_CHANNEL_MASK)
  #define CANFD_NUM_CHANNEL_PER_UNIT       (8U)
 #else
  #define CANFD_NUM_CHANNEL_PER_UNIT       (BSP_FEATURE_CANFD_NUM_CHANNELS)
@@ -80,7 +82,7 @@ typedef enum e_canfd_error                                       /* PRQA S 1536 
     CANFD_ERROR_CHANNEL_BIT_RECESSIVE              = 0x00001000, ///< Bit Error (recessive) Error
     CANFD_ERROR_CHANNEL_BIT_DOMINANT               = 0x00002000, ///< Bit Error (dominant) Error
     CANFD_ERROR_CHANNEL_ACK_DELIMITER              = 0x00004000, ///< ACK Delimiter Error
-    CANFD_ERROR_CHANNEL_DELAY_VIOLATE              = 0x00010000, ///< Transmitter Delay Compensation Violate
+    CANFD_ERROR_CHANNEL_DELAY_VIOLATE              = 0x00010000, ///< Transmitter Delay Compensation Violation
     CANFD_ERROR_CHANNEL_ERR_OCCUR_OVF              = 0x00020000, ///< Error Occurrence overflow
     CANFD_ERROR_CHANNEL_SUC_OCCUR_OVF              = 0x00040000, ///< Successful Occurrence overflow
     CANFD_ERROR_GLOBAL_DLC                         = 0x00100000, ///< DLC Error
@@ -89,11 +91,11 @@ typedef enum e_canfd_error                                       /* PRQA S 1536 
     CANFD_ERROR_GLOBAL_PAYLOAD_OVERFLOW            = 0x00800000, ///< FD Payload Overflow
     CANFD_ERROR_GLOBAL_TXQ_OVERWRITE               = 0x01000000, ///< TX Queue Message Overwrite
     CANFD_ERROR_GLOBAL_TXQ_MESSAGE_LOST            = 0x04000000, ///< TX Queue Message Lost
-    CANFD_ERROR_GLOBAL_MESSAGE_OVERWRITE           = 0x08000000, ///< Transmit/Receive FIFO is overwrite
+    CANFD_ERROR_GLOBAL_MESSAGE_OVERWRITE           = 0x08000000, ///< Transmit/Receive FIFO is overwritten
     CANFD_ERROR_CHANNEL_VM_FIFO_MESSAGE_LOST       = 0x02000000, ///< RXFIFO is overrun
-    CANFD_ERROR_CHANNEL_VM_CFIFO_MESSAGE_OVERWRITE = 0x10000000, ///< Transmit/Receive FIFO is overwrite
+    CANFD_ERROR_CHANNEL_VM_CFIFO_MESSAGE_OVERWRITE = 0x10000000, ///< Transmit/Receive FIFO is overwritten
     CANFD_ERROR_CHANNEL_VM_TXQ_CFIFO_MESSAGE_LOST  = 0x20000000, ///< Transmit Queue is overrun
-    CANFD_ERROR_CHANNEL_VM_TXQ_MESSAGE_OVERWRITE   = 0x40000000, ///< Transmit Queue is overwrite
+    CANFD_ERROR_CHANNEL_VM_TXQ_MESSAGE_OVERWRITE   = 0x40000000, ///< Transmit Queue is overwritten
 
     /* PRQA S 4543, 0499 ++ # DP_MSR_R-10.1_UC1 , DP_MSR_R-12.2_UC1 */
     CANFD_ERROR_CHANNEL_VM_TX_ENTRY_LOST = (1 << 31),            ///< TX History List Entry Lost
@@ -437,7 +439,7 @@ typedef enum e_canfd_ts_capture                 /* PRQA S 1536 # Advisory R-2.4 
 {
     CANFD_TS_CAPTURE_SOF = 0,                   ///< Timestamp capture at the sample point of SOF (start of frame)
     CANFD_TS_CAPTURE_VALID,                     ///< Timestamp capture at frame valid indication
-    CANFD_TS_CAPUTURE_RES,                      ///< Timestamp capture at the sample point of RES bit
+    CANFD_TS_CAPTURE_RES,                       ///< Timestamp capture at the sample point of RES bit
 } canfd_ts_capture_t;
 
 /** CANFD Protocol Exception selection */
@@ -514,10 +516,10 @@ typedef enum e_canfd_esi_mode                 /* PRQA S 1536 # Advisory R-2.4 */
 typedef enum e_canfd_ramtest_field            /* PRQA S 1536 # Advisory R-2.4 */
 {
     CAN_RAMTEST_FIELD_AFL_MRAM = 0,           ///< Field RAM of AFL MRAM area
-    CAN_RAMTEST_FIELD_PFL                     ///< Field RAM of Prevented Network Filter List area
+    CAN_RAMTEST_FIELD_PFL                     ///< Field RAM of Pretended Network Filter List area
 } canfd_ramtest_field_t;
 
-/**Data which chose to fill into RAM */
+/**Data which chosen to fill into RAM */
 typedef enum e_canfd_ramtest_data             /* PRQA S 1536 # Advisory R-2.4 */
 {
     CAN_RAMTEST_DATA_0 = 0,                   ///< Fill RAM with logic 0
@@ -558,8 +560,8 @@ typedef union u_canfd_cfifo_cfg                    /* PRQA S 1536 # Advisory R-2
     struct
     {
         uint32_t enable        : 1;                ///< Common FIFO Enable
-        uint32_t rx_int_enable : 1;                ///< Transmit Interrupt Enable
-        uint32_t tx_int_enable : 1;                ///< Receive Interrupt Enable
+        uint32_t rx_int_enable : 1;                ///< Receive Interrupt Enable
+        uint32_t tx_int_enable : 1;                ///< Transmit Interrupt Enable
         uint32_t               : 1;                ///< Bit Reserved
         uint32_t payload_size  : 3;                ///< Common FIFO payload size
         uint32_t               : 1;                ///< Bit Reserved
@@ -606,9 +608,9 @@ typedef struct st_canfd_instance_ctrl                  /* PRQA S 1536 # Advisory
     can_cfg_t const    * p_cfg;                        // Pointer to the configuration structure
     uint32_t             open;                         // Open status of channel.
     can_operation_mode_t operation_mode;               // Can operation mode.
-    can_test_mode_t      test_mode;                    // Can operation mode.
+    can_test_mode_t      test_mode;                    // CAN test mode.
 #if defined(BSP_TZ_SECURE_BUILD) && (BSP_TZ_SECURE_BUILD)
-    bool callback_is_secure;                           // If the callback is in non-secure memory then a security state transistion is required to call p_callback (BLXNS)
+    bool callback_is_secure;                           // If the callback is in non-secure memory then a security state transition is required to call p_callback (BLXNS)
 #endif
     void (* p_callback)(can_callback_args_t * p_args); // Pointer to callback
     can_callback_args_t * p_callback_memory;           // Pointer to optional callback argument memory
@@ -700,7 +702,7 @@ typedef enum e_canfd_flex_can                    /* PRQA S 1536 # Advisory R-2.4
     CANFD_FLEX_CAN_CH6_CH7 = (1U << 3),          ///< Channel 6 and 7 are connected and use terminal of Channel 6
 } canfd_flex_can_t;                              /* PRQA S 1535 # Advisory R-2.3 */
 
-/** CANFD Protocol Exception selection */
+/** CANFD Filter Mode selection */
 typedef enum e_canfd_filter_mode                 /* PRQA S 1536 # Advisory R-2.4 */
 {
     CANFD_FILTER_MODE_AFL = 0,                   ///< Acceptance Filter Mode request
@@ -719,7 +721,7 @@ typedef enum e_canfd_pnf_filter_compare          /* PRQA S 1536 # Advisory R-2.4
 /** CANFD PNF filter conditions of upper / lower filter */
 typedef enum e_canfd_pnf_filter_range            /* PRQA S 1536 # Advisory R-2.4 */
 {
-    CANFD_PNF_FILTER_RANGE_WITHIN  = 0,          ///< Within the range of upper limit and lower limi
+    CANFD_PNF_FILTER_RANGE_WITHIN  = 0,          ///< Within the range of upper limit and lower limit
     CANFD_PNF_FILTER_RANGE_OUTSIDE = 1,          ///< Outside of the range of upper limit and lower limit
 } canfd_pnf_filter_range_t;
 
@@ -752,7 +754,7 @@ typedef enum e_canfd_thl_dedicate                /* PRQA S 1536 # Advisory R-2.4
     CANFD_THL_DEDICATED_GW = (1U << 1),          ///< TX History List Dedicated GW Enable
 } canfd_thl_dedicate_t;                          /* PRQA S 1535 # Advisory R-2.3 */
 
-/** CANFD Transmit History List Dedicated */
+/** CANFD Transmit History List Entry Lost */
 typedef enum e_canfd_thl_entry_lost              /* PRQA S 1536 # Advisory R-2.4 */
 {
     CANFD_THL_ENTRY_LOST_DISABLE = 0,            ///< TX History List Entry Message Lost Disable
@@ -776,14 +778,14 @@ typedef enum e_canfd_can_hub                     /* PRQA S 1536 # Advisory R-2.4
 typedef enum e_canfd_flex_buffer_lend            /* PRQA S 1536 # Advisory R-2.4 */
 {
     CANFD_FLEX_BUFFER_LEND_0  = 0,               ///< Disable flexible buffer assignment mode
-    CANFD_FLEX_BUFFER_LEND_4  = 1,               ///< Even channel rent 4 buffer next odd channel
-    CANFD_FLEX_BUFFER_LEND_8  = 2,               ///< Even channel rent 8 buffer next odd channel
-    CANFD_FLEX_BUFFER_LEND_12 = 3,               ///< Even channel rent 12 buffer next odd channel
-    CANFD_FLEX_BUFFER_LEND_16 = 4,               ///< Even channel rent 16 buffer next odd channel
-    CANFD_FLEX_BUFFER_LEND_20 = 5,               ///< Even channel rent 20 buffer next odd channel
-    CANFD_FLEX_BUFFER_LEND_24 = 6,               ///< Even channel rent 24 buffer next odd channel
-    CANFD_FLEX_BUFFER_LEND_28 = 7,               ///< Even channel rent 28 buffer next odd channel
-    CANFD_FLEX_BUFFER_LEND_32 = 8,               ///< Even channel rent 32 buffer next odd channel
+    CANFD_FLEX_BUFFER_LEND_4  = 1,               ///< Even channel rent 4 buffer from  next odd channel
+    CANFD_FLEX_BUFFER_LEND_8  = 2,               ///< Even channel rent 8 buffer from  next odd channel
+    CANFD_FLEX_BUFFER_LEND_12 = 3,               ///< Even channel rent 12 buffer from next odd channel
+    CANFD_FLEX_BUFFER_LEND_16 = 4,               ///< Even channel rent 16 buffer from next odd channel
+    CANFD_FLEX_BUFFER_LEND_20 = 5,               ///< Even channel rent 20 buffer from next odd channel
+    CANFD_FLEX_BUFFER_LEND_24 = 6,               ///< Even channel rent 24 buffer from next odd channel
+    CANFD_FLEX_BUFFER_LEND_28 = 7,               ///< Even channel rent 28 buffer from next odd channel
+    CANFD_FLEX_BUFFER_LEND_32 = 8,               ///< Even channel rent 32 buffer from next odd channel
 } canfd_flex_buffer_lend_t;
 
 /** Select the output destination for the FFI error interrupt */
@@ -868,7 +870,7 @@ typedef struct st_canfd_pnf_entry_t             /* PRQA S 1536, 3630 # Advisory 
 
             /* PRQA S 3660, 0634, 0635 -- */
             uint32_t                 : 1;
-            uint32_t offset_filter_0 : 4;                       ///< Filter offset value of the filter1 (Offset can be specified per 4 bytes.)
+            uint32_t offset_filter_0 : 4;                       ///< Filter offset value of the filter0 (Offset can be specified per 4 bytes.)
             uint32_t                 : 9;
 
             /* PRQA S 3660, 0634, 0635 ++ # DP_MSR_R-6.2_UC1 , DP_MSR_R-6.1_UC1 & DP_MSR_D-1.1_UC1 , DP_MSR_R-6.1_UC1 & DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
@@ -885,10 +887,10 @@ typedef struct st_canfd_pnf_entry_t             /* PRQA S 1536, 3630 # Advisory 
         uint32_t payload_compare_u32[4];
         struct
         {
-            uint8_t data0_value[CANFD_PNF_DATA_PER_REG_NUM]; ///< Data 0 for comparision or Upper Limit value when comparison condition is upper / lower filter
-            uint8_t data0_mask[CANFD_PNF_DATA_PER_REG_NUM];  ///< Mask data 0  comparision or Lower Limit value when comparison condition is upper / lower filter
-            uint8_t data1_value[CANFD_PNF_DATA_PER_REG_NUM]; ///< Data 1 for comparision or Upper Limit value when comparison condition is upper / lower filter
-            uint8_t data1_mask[CANFD_PNF_DATA_PER_REG_NUM];  ///< Mask data 1  comparision or Lower Limit value when comparison condition is upper / lower filter
+            uint8_t data0_value[CANFD_PNF_DATA_PER_REG_NUM]; ///< Data 0 for comparison or Upper Limit value when comparison condition is upper / lower filter
+            uint8_t data0_mask[CANFD_PNF_DATA_PER_REG_NUM];  ///< Mask data 0  comparison or Lower Limit value when comparison condition is upper / lower filter
+            uint8_t data1_value[CANFD_PNF_DATA_PER_REG_NUM]; ///< Data 1 for comparison or Upper Limit value when comparison condition is upper / lower filter
+            uint8_t data1_mask[CANFD_PNF_DATA_PER_REG_NUM];  ///< Mask data 1  comparison or Lower Limit value when comparison condition is upper / lower filter
         } payload_compare_b;
     } payload_compare;
 } canfd_pnf_entry_t;
@@ -1090,7 +1092,7 @@ typedef struct st_canfd_global_cfg                                              
     uint8_t              status_transfer_cfg;                                                      ///< Status of Transfer Configuration
 #endif
     uint8_t   afl_rule_num[CANFD_MAX_CHANNEL_PER_UNIT];                                            ///< Number of receive rule exclusively used for each channel
-    uint8_t   pnf_rule_num[CANFD_MAX_CHANNEL_PER_UNIT];                                            ///< Number of prevent network filter entry
+    uint8_t   pnf_rule_num[CANFD_MAX_CHANNEL_PER_UNIT];                                            ///< Number of pretented network filter entry
     IRQn_Type err_glb_irq;                                                                         ///< Global Error IRQ number
     IRQn_Type rx_fifo_irq;                                                                         ///< Receive FIFO IRQ number
 } canfd_global_cfg_t;
@@ -1103,7 +1105,7 @@ typedef struct st_canfd_extended_cfg                                            
     uint32_t               txmb_txi_enable[CANFD_TXMB_INT_REG_MAX];                                ///< Array of TX Message Buffer enable bits
     uint32_t               error_interrupts;                                                       ///< Error interrupt enable bits
     can_bit_timing_cfg_t * p_data_timing;                                                          ///< FD Data Rate (when bitrate switching is used)
-    uint8_t                delay_compensation;                                                     ///< FD Transceiver Delay Compensation (enable or disable)
+    uint8_t                delay_compensation;                                                     ///< FD Transmitter Delay Compensation (enable or disable)
     canfd_tx_queue_cfg_t   tx_queue_cfg[CANFD_TX_QUEUE_NUM];                                       ///< Transmit queue configuration
     canfd_gateway_cfg      gateway_cfg;                                                            ///< Gateway mode configuration
     canfd_eoc_count_t      eoc_count_method;                                                       ///< Error Occurrence count method
@@ -1165,7 +1167,7 @@ fsp_err_t R_CANFD_RAMTest(can_ctrl_t * const      p_api_ctrl,
                           uint32_t                page_id);
 
 /*******************************************************************************************************************//**
- * @} (end defgroup CAN)
+ * @} (end addtogroup CAN)
  **********************************************************************************************************************/
 
 /* Common macro for FSP header files. There is also a corresponding FSP_HEADER macro at the top of this file. */

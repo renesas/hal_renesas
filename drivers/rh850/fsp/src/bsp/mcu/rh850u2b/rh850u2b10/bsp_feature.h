@@ -33,6 +33,8 @@
 #define BSP_PACKAGE_PINS_BGA373                                               (373U)                                                                        ///< Package pin count: BGA373
 #define BSP_PACKAGE_PINS_BGA292                                               (292U)                                                                        ///< Package pin count: BGA292
 
+#define BSP_FEATURE_HEADER_FILE                                               "r7f7025x.h"                                                                  ///< Device register header included by renesas.h
+
 /** Barrier Synchronization */
 /** PE mask bit that is used in R_BSP_PESyncEnable */
 #define BSP_BARRIER_SYNC_CPU0                                                 (1U << 0U) /* PRQA S 1534 # Advisory R-2.5 */                                 ///< PE mask bit for CPU0 in R_BSP_PESyncEnable
@@ -214,6 +216,7 @@
 
 /** TAUD */
 #define BSP_FEATURE_TAUD_MAX_UNIT                                             (4U) /* PRQA S 1534 # Advisory R-2.5 */                                       ///< Maximum TAUD units
+#define BSP_FEATURE_TAUD_CLOCK_SOURCE                                         (FSP_PRIV_CLOCK_CLKC_HSB)                                                     ///< TAUD uses CLKC_HSB clock as the clock source.
 
 /** CANFD */
 #define BSP_FEATURE_CANFD_NUM_UNIT                                            (1UL) /* PRQA S 1534 # Advisory R-2.5 */                                      ///< Number of CANFD units

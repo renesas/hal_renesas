@@ -207,7 +207,8 @@ __STATIC_INLINE void R_BSP_PinToggle (bsp_io_port_pin_t pin)
 
     if (NULL != R_BSP_PORT_TYPE[port_type])
     {
-        R_BSP_PORT_TYPE[port_type]->PORT_CTR[port_group >> BSP_IO_PORT_GROUP_POS].PNOT = ((uint16_t) 1U << port_pin); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        R_BSP_PORT_TYPE[port_type]->PORT_CTR[port_group >>
+                                             BSP_IO_PORT_GROUP_POS].PNOT = (uint16_t) ((uint16_t) 1U << port_pin); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
     }
 }
 

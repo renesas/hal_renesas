@@ -1623,6 +1623,8 @@ static void r_psi5s_read_mailbox (psi5s_instance_ctrl_t * p_ctrl, psi5s_channel_
     }
     else
     {
+        uint8_t channel_index = PSI5S_CH_TO_CFG_CH_INDEX(channel); /* PRQA S 3469 # Advisory Dir-4.9 */
+
         /* Read data in order S -> D -> T */
         for (uint8_t frame = 0U; frame < PSI5S_NUM_PACKET_FRAMES; frame++)
         {
@@ -1630,14 +1632,17 @@ static void r_psi5s_read_mailbox (psi5s_instance_ctrl_t * p_ctrl, psi5s_channel_
                 (uint8_t) (((p_ctrl->psi5s_mailbox[channel][frame].rx_data_status) & R_PSI5S0_MB_CH_FRM_PMBT_DCI_Msk) >>
                            R_PSI5S0_MB_CH_FRM_PMBT_DCI_Pos);
             new_dci =
-                (uint8_t) (((p_ctrl->p_reg->MB_CH[channel].FRM[frame].PMBS) & R_PSI5S0_MB_CH_FRM_PMBT_DCI_Msk) >> /* PRQA S 0662 # Advisory R-1.2/Dir-1.1 */
+                (uint8_t) (((p_ctrl->p_reg->MB_CH[channel_index].FRM[frame].PMBS) & R_PSI5S0_MB_CH_FRM_PMBT_DCI_Msk) >> /* PRQA S 0662 # Advisory R-1.2/Dir-1.1 */
                            R_PSI5S0_MB_CH_FRM_PMBT_DCI_Pos);
 
             if ((cur_dci != new_dci) || (new_dci == PSI5S_REG_RESET_VALUE))
             {
-                p_ctrl->psi5s_mailbox[channel][frame].rx_data_status = p_ctrl->p_reg->MB_CH[channel].FRM[frame].PMBS; /* PRQA S 0662 # Advisory R-1.2/Dir-1.1 */
-                p_ctrl->psi5s_mailbox[channel][frame].rx_data        = p_ctrl->p_reg->MB_CH[channel].FRM[frame].PMBD; /* PRQA S 0662 # Advisory R-1.2/Dir-1.1 */
-                p_ctrl->psi5s_mailbox[channel][frame].rx_timestamp   = p_ctrl->p_reg->MB_CH[channel].FRM[frame].PMBT; /* PRQA S 0662 # Advisory R-1.2/Dir-1.1 */
+                p_ctrl->psi5s_mailbox[channel][frame].rx_data_status =
+                    p_ctrl->p_reg->MB_CH[channel_index].FRM[frame].PMBS; /* PRQA S 0662 # Advisory R-1.2/Dir-1.1 */
+                p_ctrl->psi5s_mailbox[channel][frame].rx_data =
+                    p_ctrl->p_reg->MB_CH[channel_index].FRM[frame].PMBD; /* PRQA S 0662 # Advisory R-1.2/Dir-1.1 */
+                p_ctrl->psi5s_mailbox[channel][frame].rx_timestamp =
+                    p_ctrl->p_reg->MB_CH[channel_index].FRM[frame].PMBT; /* PRQA S 0662 # Advisory R-1.2/Dir-1.1 */
 
                 /* new data that user haven't read*/
                 p_ctrl->psi5s_mailbox[channel][frame].rx_unread = true;

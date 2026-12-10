@@ -151,7 +151,7 @@ typedef struct st_bsp_part_number      /* PRQA S 1536 # Advisory R-2.4 */
 /** All FSP error codes are returned using this macro. Calls ::FSP_ERROR_LOG function if condition "a" is false. Used
  * to identify runtime errors in FSP functions. */
 
-/* PRQA S 5209 # Advisory D-4.6 */
+/* PRQA S 5209 ++ # Advisory D-4.6 */
 #define FSP_ERROR_RETURN(a, err)                        \
     {                                                   \
         if ((a))                                        \
@@ -210,9 +210,9 @@ typedef struct st_bsp_part_number      /* PRQA S 1536 # Advisory R-2.4 */
 
 /** This macro for saving and restoring exception cause code in nested interrupt handling. */
 #if ((0 == BSP_CFG_RTOS) && (1 == BSP_NESTED_INTERRUPT))
- #define FSP_NESTED_SAVE                                   \
-    volatile uint16_t eiic_val = __STSR(SR_EIWR, SL_EIWR); \
-    __LDSR(SR_EIWR, SL_EIWR, __STSR(SR_EIIC, SL_EIIC));    \
+ #define FSP_NESTED_SAVE                                              \
+    volatile uint16_t eiic_val = (uint16_t) __STSR(SR_EIWR, SL_EIWR); \
+    __LDSR(SR_EIWR, SL_EIWR, __STSR(SR_EIIC, SL_EIIC));               \
     __EI();
 
  #define FSP_NESTED_RESTORE             \

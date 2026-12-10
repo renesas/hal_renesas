@@ -18,7 +18,7 @@
 /* "PSI5" in ASCII, used to determine if channel is open */
 #define PSI5_PRV_OPEN                                (0x50534935U)
 #define PSI5_SELB_PSI5_REG                           ((R_SELB_PSI5_Type *) R_SELB_PSI5_BASE)
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE   /* PRQA S 3332 # Required R-20.9 */
  #define PSI5_WP_PSI5_REG                            ((R_WP_PSI5_Type *) R_WP_PSI5_BASE)
 #endif
 #define PSI5_PRV_MIN_SLOT                            (1U)
@@ -32,13 +32,13 @@
 #define PSI5_PRV_TX_FRAME_FORMAT_LONG_MASK_BITS      (0x0000FFFFU)
 #define PSI5_PRV_TX_FRAME_FORMAT_XLONG_MASK_BITS     (0x003FFFFFU)
 #define PSI5_PRV_TX_FRAME_FORMAT_XXLONG_MASK_BITS    (0x00FFFFFFU)
-#define PSI5_DEST_RESET                              (0U) /* PRQA S 1534 # Advisory R-2.5 */
-#define PSI5_SRC_RESET                               (0U) /* PRQA S 1534 # Advisory R-2.5 */
-#define PSI5_NUM_TRANSFER_RESET                      (0U) /* PRQA S 1534 # Advisory R-2.5 */
+#define PSI5_DEST_RESET                              (0U)    /* PRQA S 1534 # Advisory R-2.5 */
+#define PSI5_SRC_RESET                               (0U)    /* PRQA S 1534 # Advisory R-2.5 */
+#define PSI5_NUM_TRANSFER_RESET                      (0U)    /* PRQA S 1534 # Advisory R-2.5 */
 #define PSI5_TIMESTAMP_UNIT_0_MASTER_SET             (0x01U)
 #define PSI5_TIMESTAMP_UNIT_1_MASTER_SET             (0x02U)
 #define PSI5_TIMESTAMP_UNIT_2_MASTER_SET             (0x03U)
-#define PSI5_TIMESTAMP_UNIT_3_MASTER_SET             (0x04U)
+#define PSI5_TIMESTAMP_UNIT_3_MASTER_SET             (0x04U) /* PRQA S 1534 # Advisory R-2.5 */
 
 /***********************************************************************************************************************
  * Typedef definitions
@@ -67,13 +67,13 @@ BSP_INTERRUPT_ATTRIBUTE void r_psi5_tx_isr(void);     /* PRQA S 3449, 3451 # Req
 BSP_INTERRUPT_ATTRIBUTE void r_psi5_status_isr(void); /* PRQA S 3449, 3451 # Required R-8.5, Required R-8.5 */
 static void                  r_psi5_call_callback(psi5_instance_ctrl_t * p_ctrl, psi5_event_t event);
 
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE                  /* PRQA S 3332 # Required R-20.9 */
 static void                  r_psi5_init_start_operation(psi5_instance_ctrl_t * p_ctrl);
-BSP_INTERRUPT_ATTRIBUTE void r_psi5_wp_isr(void); /* PRQA S 3449, 3451 # Required R-8.5, Required R-8.5 */
+BSP_INTERRUPT_ATTRIBUTE void r_psi5_wp_isr(void);     /* PRQA S 3449, 3451 # Required R-8.5, Required R-8.5 */
 
 #endif
 
-#if PSI5_CFG_TRANSFER_ENABLE                      /* PRQA S 3332 # Required R-20.9 */
+#if PSI5_CFG_TRANSFER_ENABLE                          /* PRQA S 3332 # Required R-20.9 */
 static fsp_err_t r_psi5_dependent_drivers_configure(psi5_cfg_t const * const     p_cfg,
                                                     psi5_instance_ctrl_t * const p_instance_ctrl);
 void r_psi5_rxi_transfer_callback(transfer_callback_args_t * p_transfer_args);
@@ -183,7 +183,7 @@ fsp_err_t R_PSI5_Open (psi5_ctrl_t * const p_api_ctrl, psi5_cfg_t const * const 
     /* Set register call to PSI5 channel*/
     p_ctrl->p_reg    = (R_PSI50_Type *) g_psi5_unit_base_addr[channel]; /* PRQA S 0306 # Advisory R-11.4 */
     p_ctrl->p_defsel = PSI5_SELB_PSI5_REG;                              /* PRQA S 0306 # Advisory R-11.4 */
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE                                    /* PRQA S 3332 # Required R-20.9 */
     p_ctrl->p_wp_reg = PSI5_WP_PSI5_REG;                                /* PRQA S 0306 # Advisory R-11.4 */
 #endif
 
@@ -217,8 +217,7 @@ fsp_err_t R_PSI5_Open (psi5_ctrl_t * const p_api_ctrl, psi5_cfg_t const * const 
     }
 #endif
 
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
-
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE   /* PRQA S 3332 # Required R-20.9 */
     /* Initialize start operation with asynchronous pulse, if configured */
     if (PSI5_START_MODE_ASYNC_PULSE == p_extend->start_operation_setting.start_operation_mode)
     {
@@ -245,7 +244,7 @@ fsp_err_t R_PSI5_Open (psi5_ctrl_t * const p_api_ctrl, psi5_cfg_t const * const 
         R_BSP_IrqCfgEnable(p_ctrl->p_cfg->status_irq, p_ctrl->p_cfg->status_ipl, p_ctrl);
     }
 
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE   /* PRQA S 3332 # Required R-20.9 */
     if (FSP_INVALID_VECTOR != p_extend->channel_en_irq)
     {
         R_BSP_IrqCfgEnable(p_extend->channel_en_irq, p_extend->channel_en_ipl, p_ctrl);
@@ -271,7 +270,7 @@ fsp_err_t R_PSI5_Close (psi5_ctrl_t * const p_api_ctrl)                  /* PRQA
 {
     /* Load module control from application*/
     psi5_instance_ctrl_t * p_ctrl = (psi5_instance_ctrl_t *) p_api_ctrl; /* PRQA S 0316 # Advisory R-11.5 */
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE                                     /* PRQA S 3332 # Required R-20.9 */
     psi5_extended_cfg_t * p_extend = NULL;                               /* PRQA S 3678 # Advisory R-8.13 */
 #endif
 
@@ -279,15 +278,14 @@ fsp_err_t R_PSI5_Close (psi5_ctrl_t * const p_api_ctrl)                  /* PRQA
     FSP_ASSERT(NULL != p_ctrl);
     FSP_ERROR_RETURN(PSI5_PRV_OPEN == p_ctrl->open, FSP_ERR_NOT_OPEN);
 #endif
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
-    p_extend = (psi5_extended_cfg_t *) p_ctrl->p_cfg->p_extend; /* PRQA S 0311, 0316 # Required R-11.8, Advisory R-11.5 */
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE                                                                                   /* PRQA S 3332 # Required R-20.9 */
+    p_extend = (psi5_extended_cfg_t *) p_ctrl->p_cfg->p_extend;                                                        /* PRQA S 0311, 0316 # Required R-11.8, Advisory R-11.5 */
 #endif
 
     /* Reset IP timer */
-    p_ctrl->p_reg->PSI5nIPTIMERCTRL = PSI5_PRV_CLEARED;         /* PRQA S 0662 # Required R-1.1 */
+    p_ctrl->p_reg->PSI5nIPTIMERCTRL = PSI5_PRV_CLEARED;                                                                /* PRQA S 0662 # Required R-1.1 */
 
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
-
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE                                                                                   /* PRQA S 3332 # Required R-20.9 */
     /* Clear shifting channel enable status of all channels  */
     p_ctrl->p_wp_reg->PSI5WPASSC_b.SCPC = PSI5_PRV_SET;                                                                /* PRQA S 0662 # Required R-1.1 */
 #endif
@@ -342,7 +340,7 @@ fsp_err_t R_PSI5_Close (psi5_ctrl_t * const p_api_ctrl)                  /* PRQA
         R_BSP_IrqDisable(p_ctrl->p_cfg->status_irq);
     }
 
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE   /* PRQA S 3332 # Required R-20.9 */
     if (FSP_INVALID_VECTOR != p_extend->channel_en_irq)
     {
         R_BSP_IrqDisable(p_extend->channel_en_irq);
@@ -379,7 +377,7 @@ fsp_err_t R_PSI5_Start (psi5_ctrl_t * const p_api_ctrl)                  /* PRQA
 {
     /* Load module control from application*/
     psi5_instance_ctrl_t * p_ctrl = (psi5_instance_ctrl_t *) p_api_ctrl; /* PRQA S 0316, 3678 # Advisory R-11.5, Advisory R-8.13 */
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE                                     /* PRQA S 3332 # Required R-20.9 */
     psi5_extended_cfg_t * p_extend = NULL;                               /* PRQA S 3678 # Advisory R-8.13 */
 #endif
 
@@ -388,7 +386,7 @@ fsp_err_t R_PSI5_Start (psi5_ctrl_t * const p_api_ctrl)                  /* PRQA
     FSP_ERROR_RETURN(PSI5_PRV_OPEN == p_ctrl->open, FSP_ERR_NOT_OPEN);
 #endif
 
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE                            /* PRQA S 3332 # Required R-20.9 */
     p_extend = (psi5_extended_cfg_t *) p_ctrl->p_cfg->p_extend; /* PRQA S 0311, 0316 # Required R-11.8, Advisory R-11.5 */
 #endif
 
@@ -413,8 +411,7 @@ fsp_err_t R_PSI5_Start (psi5_ctrl_t * const p_api_ctrl)                  /* PRQA
         p_ctrl->p_reg->PSI5nRXMODSTINTEN_b.RXDSCNFERRINTEN = PSI5_PRV_SET; /* PRQA S 0662 # Required R-1.1 */
     }
 
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
-
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE                                       /* PRQA S 3332 # Required R-20.9 */
     /* Enable PSI5 channel */
     if (PSI5_START_MODE_ASYNC_PULSE == p_extend->start_operation_setting.start_operation_mode)
     {
@@ -727,7 +724,7 @@ static void r_psi5_init_setting (psi5_instance_ctrl_t * p_ctrl, psi5_timestamp_s
     r_psi5_timestamp_setting(p_ctrl, p_timestamp_cfg);
 }
 
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE                                                             /* PRQA S 3332 # Required R-20.9 */
 
 /*******************************************************************************************************************//**
  * Set start operation mode for PSI5 channel
@@ -876,7 +873,9 @@ static void r_psi5_tx_setting (psi5_instance_ctrl_t * p_ctrl)                   
     /* Transmission setting in Asynchronous Mode */
     else
     {
-        p_ctrl->p_reg->PSI5nTXSETTING = (p_extend->tx_setting.sync_pulse_value << R_PSI50_PSI5nTXSETTING_DEFTXVAL_Pos) & /* PRQA S 0499, 0662, 1891 # Required R-12.2, Required R-1.1, Required R-10.7 */
+        p_ctrl->p_reg->PSI5nTXSETTING =                                         /* PRQA S 0662 # Required R-1.1 */
+                                        ((uint32_t) p_extend->tx_setting.sync_pulse_value <<
+                                         R_PSI50_PSI5nTXSETTING_DEFTXVAL_Pos) & /* PRQA S 0499, 0662, 1891 # Required R-12.2, Required R-1.1, Required R-10.7 */
                                         R_PSI50_PSI5nTXSETTING_DEFTXVAL_Msk;
     }
 }
@@ -1175,7 +1174,7 @@ static void r_psi5_read_data_frame (psi5_instance_ctrl_t * p_ctrl)
     {
         transfer_instance_t const * const p_transfer       = p_ctrl->p_cfg->p_transfer_rx;
         transfer_info_t                 * p_info           = p_transfer->p_cfg->p_info;
-        uint32_t volatile const         * p_psi5_rx_buffer = &(p_ctrl->p_reg->PSI5nRXDFIFO);
+        uint32_t volatile const         * p_psi5_rx_buffer = &(p_ctrl->p_reg->PSI5nRXDFIFO); /* PRQA S 0662 # Required R-1.1 */
 
         /* Get slot num from message data status */
         uint8_t raw_slot =
@@ -1189,10 +1188,10 @@ static void r_psi5_read_data_frame (psi5_instance_ctrl_t * p_ctrl)
 
         /* Reconfiguration new buffer data */
         p_info->number_transfer = PSI5_PRV_NUMBER_TRANSFER;
-        p_info->p_src           = (const uint32_t *) (p_psi5_rx_buffer), /* PRQA S 0312 # Required R-11.8 */
+        p_info->p_src           = (const uint32_t *) (p_psi5_rx_buffer); /* PRQA S 0312 # Required R-11.8 */
         p_info->p_dest          = (void *) &psi5_rx_buffer;              /* PRQA S 0306 # Framework requires void pointer for buffer reference */
         p_transfer->p_api->reset(p_ctrl->p_cfg->p_transfer_rx->p_ctrl,
-                                 (const uint32_t *) (p_psi5_rx_buffer),
+                                 (const uint32_t *) (p_psi5_rx_buffer),  /* PRQA S 0312 # Required R-11.8 */
                                  (void *) &psi5_rx_buffer,
                                  PSI5_PRV_NUMBER_TRANSFER);
     }
@@ -1509,17 +1508,17 @@ static fsp_err_t r_psi5_open_parameter_checking (psi5_ctrl_t * const p_api_ctrl,
     {
         if (BSP_IRQ_DISABLED != p_cfg->rx_data_exist_ipl)
         {
-            FSP_ERROR_RETURN(p_cfg->rx_data_exist_irq >= 0, FSP_ERR_IRQ_BSP_DISABLED); /* PRQA S 1880 # Required R-10.4 */
+            FSP_ASSERT((p_cfg->rx_data_exist_irq >= (IRQn_Type) 0) && (FSP_INVALID_VECTOR != p_cfg->rx_data_exist_irq)); /* PRQA S 1880, 4332 # Required R-10.4, Advisory R-10.5 */
         }
 
         if (BSP_IRQ_DISABLED != p_cfg->tx_empty_ipl)
         {
-            FSP_ERROR_RETURN(p_cfg->tx_empty_irq >= 0, FSP_ERR_IRQ_BSP_DISABLED); /* PRQA S 1880 # Required R-10.4 */
+            FSP_ASSERT((p_cfg->tx_empty_irq >= (IRQn_Type) 0) && (FSP_INVALID_VECTOR != p_cfg->tx_empty_irq)); /* PRQA S 1880, 4332 # Required R-10.4, Advisory R-10.5 */
         }
 
         if (BSP_IRQ_DISABLED != p_cfg->status_ipl)
         {
-            FSP_ERROR_RETURN(p_cfg->status_irq >= 0, FSP_ERR_IRQ_BSP_DISABLED); /* PRQA S 1880 # Required R-10.4 */
+            FSP_ASSERT((p_cfg->status_irq >= (IRQn_Type) 0) && (FSP_INVALID_VECTOR != p_cfg->status_irq)); /* PRQA S 1880, 4332 # Required R-10.4, Advisory R-10.5 */
         }
     }
 
@@ -1571,7 +1570,7 @@ BSP_INTERRUPT_ATTRIBUTE void r_psi5_tx_isr (void) /* PRQA S 1503 # Required R-2.
     FSP_CONTEXT_RESTORE
 }
 
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE              /* PRQA S 3332 # Required R-20.9 */
 BSP_INTERRUPT_ATTRIBUTE void r_psi5_wp_isr (void) /* PRQA S 1503 # Required R-2.1 */
 {
     /* Save context if RTOS is used */

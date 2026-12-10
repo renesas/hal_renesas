@@ -34,6 +34,8 @@
 #define BSP_PACKAGE_PINS_BGA292                                               (292U)                                                                        ///< Package pin count: BGA292
 #define BSP_PACKAGE_PINS_BGA156                                               (156U) /* PRQA S 1534 # Advisory R-2.5 */                                     ///< Package pin count: BGA156
 
+#define BSP_FEATURE_HEADER_FILE                                               "r7f7023x.h"                                                                  ///< Device register header included by renesas.h
+
 /** Barrier Synchronization */
 /** PE mask bit that is used in R_BSP_PESyncEnable */
 #define BSP_BARRIER_SYNC_CPU0                                                 (1U << 0U) /* PRQA S 1534 # Advisory R-2.5 */                                 ///< PE mask bit for CPU0 in R_BSP_PESyncEnable
@@ -226,7 +228,8 @@
 #define BSP_FEATURE_FREERTOS_PORT_OSTM0_TS_ADDRESS                            (0xFFBF0014) /* PRQA S 1534 # Advisory R-2.5 */                               ///< OSTM0 count start trigger register address
 
 /** TAUD */
-#define BSP_FEATURE_TAUD_MAX_UNIT                                             (3U) /* PRQA S 1534 # Advisory R-2.5 */                                       ///< Maximum TAUD units
+#define BSP_FEATURE_TAUD_MAX_UNIT                                             (3U) /* PRQA S 1534 # Advisory R-2.5 */                                       ///< Maximum number of TAUD units
+#define BSP_FEATURE_TAUD_CLOCK_SOURCE                                         (FSP_PRIV_CLOCK_CLK_HSB)                                                      ///< TAUD uses CLKC_HSB clock as the clock source.
 
 /** TAUJ */
 #define BSP_FEATURE_TAUJ_FOUR_UNITS_V1_AVAILABLE                              (1U) /* PRQA S 1534 # Advisory R-2.5 */                                       ///< TAUJ four units v1 are available

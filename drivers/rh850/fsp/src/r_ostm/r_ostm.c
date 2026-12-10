@@ -103,7 +103,6 @@ const timer_api_t g_timer_on_ostm =    /* PRQA S 1502 # Advisory R-2.8 */
  * @retval FSP_ERR_ASSERTION           A required input pointer is NULL or the period is not in the valid range of
  *                                     1 to 0xFFFFFFFF.
  * @retval FSP_ERR_ALREADY_OPEN        R_OSTM_Open has already been called for this p_ctrl.
- * @retval FSP_ERR_IRQ_BSP_DISABLED    A required interrupt has not been enabled in the vector table.
  * @retval FSP_ERR_IP_CHANNEL_NOT_PRESENT  Requested channel number is not available on OSTM.
  **********************************************************************************************************************/
 fsp_err_t R_OSTM_Open (timer_ctrl_t * const p_ctrl, timer_cfg_t const * const p_cfg) /* PRQA S 1505 EOF # Advisory R-8.7 */
@@ -185,7 +184,11 @@ fsp_err_t R_OSTM_Open (timer_ctrl_t * const p_ctrl, timer_cfg_t const * const p_
 
     p_instance_ctrl->p_reg->OSTMnTOE = (uint8_t) p_ext->output_setting;
 
-    R_BSP_IrqCfgEnable(p_cfg->cycle_end_irq, p_cfg->cycle_end_ipl, p_instance_ctrl);
+    /* Enable interrupts. */
+    if (p_cfg->cycle_end_irq >= (IRQn_Type) 0) /* PRQA S 4332 # Advisory R-10.5 */
+    {
+        R_BSP_IrqCfgEnable(p_cfg->cycle_end_irq, p_cfg->cycle_end_ipl, p_instance_ctrl);
+    }
 
 #if (1U == BSP_FEATURE_OSTM_EXTENDED_CHANNEL_LAYOUT_AVAILABLE)
     if (((p_cfg->channel) == 8U) || ((p_cfg->channel) == 9U))
@@ -419,7 +422,12 @@ fsp_err_t R_OSTM_Close (timer_ctrl_t * const p_ctrl)
     /* Stop timer */
     p_instance_ctrl->p_reg->OSTMnTT            = 1U;
     p_instance_ctrl->p_reg->OSTMnCTL_b.OSTMnIE = 0U;
-    R_BSP_IrqDisable(p_instance_ctrl->p_cfg->cycle_end_irq);
+
+    /* Disable interrupts. */
+    if (p_instance_ctrl->p_cfg->cycle_end_irq >= (IRQn_Type) 0) /* PRQA S 4332 # Advisory R-10.5 */
+    {
+        R_BSP_IrqDisable(p_instance_ctrl->p_cfg->cycle_end_irq);
+    }
 
     p_instance_ctrl->open = 0U;
 
@@ -534,7 +542,6 @@ fsp_err_t R_OSTM_OutputControl (timer_ctrl_t * const p_ctrl, ostm_output_level_t
  * @retval FSP_ERR_ASSERTION           A required input pointer is NULL or the period is not in the valid range of
  *                                     1 to 0xFFFFFFFF.
  * @retval FSP_ERR_ALREADY_OPEN        R_OSTM_Open has already been called for this p_ctrl.
- * @retval FSP_ERR_IRQ_BSP_DISABLED    A required interrupt has not been enabled in the vector table.
  * @retval FSP_ERR_IP_CHANNEL_NOT_PRESENT  Requested channel number is not available on OSTM.
  **********************************************************************************************************************/
 static fsp_err_t r_ostm_open_param_checking (ostm_instance_ctrl_t * p_instance_ctrl, timer_cfg_t const * const p_cfg)
@@ -544,15 +551,6 @@ static fsp_err_t r_ostm_open_param_checking (ostm_instance_ctrl_t * p_instance_c
     FSP_ASSERT(NULL != (p_cfg->p_extend));
     FSP_ERROR_RETURN((OSTM_OPEN != (p_instance_ctrl->open)), FSP_ERR_ALREADY_OPEN);
  #endif
-
-    /* Enable IRQ if user supplied a callback function,
-     *  or if the timer is a one-shot timer (so the driver is able to
-     *  turn off the timer after one period. */
-    if ((NULL != p_cfg->p_callback) || (TIMER_MODE_ONE_SHOT == p_cfg->mode))
-    {
-        /* Return error if IRQ is required and not in the vector table. */
-        FSP_ERROR_RETURN(((IRQn_Type) 0 <= (p_cfg->cycle_end_irq)), (FSP_ERR_IRQ_BSP_DISABLED)); /* PRQA S 4332 # Advisory R-10.5 */
-    }
 
     FSP_ASSERT((((0U) != (p_cfg->period_counts))));
 

@@ -20,7 +20,9 @@
 #define RLIN3_UART_MAX_BITSAMPLING                     (16U)
 #define RLIN3_UART_MIN_BITSAMPLING                     (5U)
 #define RLIN3_UART_MAX_BAUDRATE_PRESCALER              (0xFFFFU)
-#define RLIN3_UART_ALIGN_2_BYTES                       (0x01U)
+#if (RLIN3_UART_CFG_PARAM_CHECKING_ENABLE == 1U)
+ #define RLIN3_UART_ALIGN_2_BYTES                      (0x01U)
+#endif
 #define RLIN3_UART_DATA_2_BYTES                        (2U)
 #define RLIN3_UART_DATA_2_BYTES_MASK                   (0x11U)
 #define RLIN3_UART_CLEAR_ERR_REG_MASK                  (0x82U)
@@ -1007,7 +1009,7 @@ static fsp_err_t r_rlin3_uart_transfer_receive_configure (rlin3_uart_instance_ct
  #endif
 
     /* Setting number data byte for transfer API*/
-    transfer_info_t * p_info = p_ctrl->p_cfg->p_transfer_rx->p_cfg->p_info;
+    transfer_info_t * p_info = p_transfer->p_cfg->p_info;
     if (UART_DATA_BITS_9 == p_ctrl->p_cfg->data_bits)
     {
         p_info->transfer_mode_cfg.transfer_mode_b.src_trans_size           = TRANSFER_SIZE_2_BYTE; /* PRQA S 4423 # DP_MSR_R-10.3_UC1 */
@@ -1023,13 +1025,12 @@ static fsp_err_t r_rlin3_uart_transfer_receive_configure (rlin3_uart_instance_ct
 
     if (NULL != p_cfg->p_transfer_rx)
     {
-        fsp_err_t err = p_ctrl->p_cfg->p_transfer_rx->p_api->open(p_ctrl->p_cfg->p_transfer_rx->p_ctrl,
-                                                                  p_cfg->p_transfer_rx->p_cfg);
+        fsp_err_t err = p_transfer->p_api->open(p_transfer->p_ctrl, p_transfer->p_cfg);
         FSP_ERROR_RETURN(FSP_SUCCESS == err, err);
-        err = p_ctrl->p_cfg->p_transfer_rx->p_api->callbackSet(p_ctrl->p_cfg->p_transfer_rx->p_ctrl,
-                                                               rlin3_uart_rxi_transfer_callback, /* PRQA S 3635 # DP_MSR_R-17.12_UC1 */
-                                                               p_ctrl,
-                                                               NULL);
+        err = p_transfer->p_api->callbackSet(p_transfer->p_ctrl,
+                                             rlin3_uart_rxi_transfer_callback, /* PRQA S 3635 # DP_MSR_R-17.12_UC1 */
+                                             p_ctrl,
+                                             NULL);
         FSP_ERROR_RETURN(FSP_SUCCESS == err, err);
     }
 
@@ -1059,7 +1060,7 @@ static fsp_err_t r_rlin3_uart_transfer_transmit_configure (rlin3_uart_instance_c
  #endif
 
     /* Setting number data byte for transfer API*/
-    transfer_info_t * p_info = p_ctrl->p_cfg->p_transfer_tx->p_cfg->p_info;
+    transfer_info_t * p_info = p_transfer->p_cfg->p_info;
     if (UART_DATA_BITS_9 == p_ctrl->p_cfg->data_bits)
     {
         p_info->transfer_mode_cfg.transfer_mode_b.src_trans_size           = TRANSFER_SIZE_2_BYTE; /* PRQA S 4423 # DP_MSR_R-10.3_UC1 */
@@ -1075,13 +1076,12 @@ static fsp_err_t r_rlin3_uart_transfer_transmit_configure (rlin3_uart_instance_c
 
     if (NULL != p_cfg->p_transfer_tx)
     {
-        fsp_err_t err = p_ctrl->p_cfg->p_transfer_tx->p_api->open(p_ctrl->p_cfg->p_transfer_tx->p_ctrl,
-                                                                  p_cfg->p_transfer_tx->p_cfg);
+        fsp_err_t err = p_transfer->p_api->open(p_transfer->p_ctrl, p_transfer->p_cfg);
         FSP_ERROR_RETURN(FSP_SUCCESS == err, err);
-        err = p_ctrl->p_cfg->p_transfer_tx->p_api->callbackSet(p_ctrl->p_cfg->p_transfer_tx->p_ctrl,
-                                                               rlin3_uart_txi_transfer_callback, /* PRQA S 3635 # DP_MSR_R-17.12_UC1 */
-                                                               p_ctrl,
-                                                               NULL);
+        err = p_transfer->p_api->callbackSet(p_transfer->p_ctrl,
+                                             rlin3_uart_txi_transfer_callback, /* PRQA S 3635 # DP_MSR_R-17.12_UC1 */
+                                             p_ctrl,
+                                             NULL);
         FSP_ERROR_RETURN(FSP_SUCCESS == err, err);
     }
 
@@ -1169,23 +1169,23 @@ static void r_rlin3_uart_config_set (rlin3_uart_instance_ctrl_t * const p_ctrl, 
     if ((0U != p_extend->tx_buffer) && (9U >= p_extend->tx_buffer) &&
         (RLIN3_UART_DATA_2_BYTES != p_ctrl->data_bytes))
     {
-        p_ctrl->p_reg->LSC  = p_extend->inter_byte_space << R_RLN30_LSC_IBS_Pos; /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
-        p_ctrl->p_reg->LDFC = p_extend->tx_buffer;                               /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
+        p_ctrl->p_reg->LSC  = (uint8_t) (p_extend->inter_byte_space << R_RLN30_LSC_IBS_Pos); /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
+        p_ctrl->p_reg->LDFC = p_extend->tx_buffer;                                           /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
     }
 
-    p_ctrl->p_reg->LCUC = RLIN3_UART_MODE;                                       /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
-    FSP_HARDWARE_REGISTER_WAIT(p_ctrl->p_reg->LMST, RLIN3_UART_MODE);            /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
+    p_ctrl->p_reg->LCUC = RLIN3_UART_MODE;                                                   /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
+    FSP_HARDWARE_REGISTER_WAIT(p_ctrl->p_reg->LMST, RLIN3_UART_MODE);                        /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
     if (UART_DIR_TX == p_extend->operation_enable)
     {
-        p_ctrl->p_reg->LUOER = RLIN3_UART_TX_ENABLE;                             /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
+        p_ctrl->p_reg->LUOER = RLIN3_UART_TX_ENABLE;                                         /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
     }
     else if (UART_DIR_RX == p_extend->operation_enable)
     {
-        p_ctrl->p_reg->LUOER = RLIN3_UART_RX_ENABLE;                             /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
+        p_ctrl->p_reg->LUOER = RLIN3_UART_RX_ENABLE;                                         /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
     }
     else
     {
-        p_ctrl->p_reg->LUOER = RLIN3_UART_TX_RX_ENABLE;                          /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
+        p_ctrl->p_reg->LUOER = RLIN3_UART_TX_RX_ENABLE;                                      /* PRQA S 0662 # DP_MSR_R-1.1_UC1 */
     }
 }
 

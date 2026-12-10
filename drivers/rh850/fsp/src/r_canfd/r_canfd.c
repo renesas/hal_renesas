@@ -140,13 +140,29 @@
 #define CANFD_RAM_TEST_CELL_DIVIDER       (0x05U)
 #define CANFD_RAM_NUM_BYTES_PER_PAGE      (256U)
 #define CANFD_ONE                         (1U)
-#define CANFD_PRV_DATA_LENGTH_CODE_0      (0U)                                                                      /* PRQA S 1534 # Advisory R-2.5 */
+#define CANFD_PRV_DATA_LENGTH_CODE_0      (0U)                                                        /* PRQA S 1534 # Advisory R-2.5 */
 #define CANFD_PRV_DATA_LENGTH_CODE_8      (8U)
 #define CANFD_PRV_DATA_LENGTH_CODE_9      (9U)
 #define CANFD_PRV_DATA_LENGTH_CODE_15     (15U)
-#define CANFD_MAX_TRANSFER_CONTEXT        (4U * BSP_FEATURE_CANFD_NUM_CHANNELS) + (8U * BSP_FEATURE_CANFD_NUM_UNIT) /* PRQA S 1534 # Advisory R-2.5 */
-#define CANFD_SET_INDEX_CONTEXT(channel, loop)                                                                      /* PRQA S 1534, 3472 # Advisory R-2.5 , Advisory D-4.9 */ \
-    (((loop) + BSP_FEATURE_CANFD_NUM_RXFIFO + (4U * (channel))))
+#define CANFD_RX_FIFO_TRANSFER_CONTEXT    (BSP_FEATURE_CANFD_NUM_RXFIFO * BSP_FEATURE_CANFD_NUM_UNIT) /* PRQA S 1534 # Advisory R-2.5 */
+
+/* Number of channel slots */
+#define CANFD_PRV_MAX_CHANNEL             (CANFD_MAX_CHANNEL_PER_UNIT * BSP_FEATURE_CANFD_NUM_UNIT)
+
+/* Channels available on the selected device/package. Devices without a mask in the BSP have contiguous channels. */
+#ifdef BSP_FEATURE_CANFD_VALID_CHANNEL_MASK
+ #define CANFD_PRV_VALID_CHANNEL_MASK     (BSP_FEATURE_CANFD_VALID_CHANNEL_MASK)                             /* PRQA S 1534 # Advisory R-2.5 */
+#else
+ #define CANFD_PRV_VALID_CHANNEL_MASK     ((1UL << BSP_FEATURE_CANFD_NUM_CHANNELS) - 1UL)                    /* PRQA S 1534 # Advisory R-2.5 */
+#endif
+
+#define CANFD_MAX_TRANSFER_CONTEXT        ((4U * CANFD_PRV_MAX_CHANNEL) + CANFD_RX_FIFO_TRANSFER_CONTEXT)    /* PRQA S 1534 # Advisory R-2.5 */
+#define CANFD_SET_INDEX_RX_FIFO_CONTEXT(unit, rx_fifo)                                                       /* PRQA S 1534, 3472 # Advisory R-2.5 , Advisory D-4.9 */ \
+    (((rx_fifo) + (BSP_FEATURE_CANFD_NUM_RXFIFO * (unit))))
+#define CANFD_SET_INDEX_CONTEXT(channel, loop)                                                               /* PRQA S 1534, 3472 # Advisory R-2.5 , Advisory D-4.9 */ \
+    (((loop) + CANFD_RX_FIFO_TRANSFER_CONTEXT + (4U * (channel))))
+
+#define CANFD_PRV_IRQ_IS_VALID(irq)                       ((uint32_t) (irq) < (uint32_t) FSP_INVALID_VECTOR) /* PRQA S 3472 # Advisory D-4.9 */
 
 /**********************************************************************************************************************
  * Typedef definitions
@@ -170,14 +186,14 @@ static const uint8_t dlc_to_bytes[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24
 #if CANFD_CFG_PARAM_CHECKING_ENABLE
 
 /* LUT to determine the hierarchy of can_operation_mode_t modes. */
-static const uint8_t g_mode_order[] = {0, 2, 1, 0, 0, 3};                        /* PRQA S 3218 # Advisory R-8.9 */
+static const uint8_t g_mode_order[] = {0, 2, 1, 0, 0, 3};               /* PRQA S 3218 # Advisory R-8.9 */
 #endif
 
 /* LUT to convert Transmit Queue into TXMB access windows */
-static const uint8_t g_queue_window[] = {0, 31, 32, 63};                         /* PRQA S 3218 # Advisory R-8.9 */
+static const uint8_t g_queue_window[] = {0, 31, 32, 63};                /* PRQA S 3218 # Advisory R-8.9 */
 
 /* Channel control struct array */
-static canfd_instance_ctrl_t * gp_ctrl[BSP_FEATURE_CANFD_NUM_CHANNELS] = {NULL}; /* PRQA S 0686 # DP_MSR_R-9.3_UC1 */
+static canfd_instance_ctrl_t * gp_ctrl[CANFD_PRV_MAX_CHANNEL] = {NULL}; /* PRQA S 0686 # DP_MSR_R-9.3_UC1 */
 
 #if CANFD_CFG_TRANSFER_SUPPORT_ENABLE
 static canfd_transfer_context_t canfd_transfer_context[CANFD_MAX_TRANSFER_CONTEXT];
@@ -279,6 +295,7 @@ static inline fsp_err_t r_canfd_transfer_rx_fifo_cfg(volatile R_CANFD0_Type * p_
                                                      canfd_instance_ctrl_t  * p_ctrl,
                                                      canfd_transfer_cfg_t   * p_transfer_cfg,
                                                      uint8_t                  index,
+                                                     uint8_t                  unit,
                                                      canfd_rx_fifo_cfg_t      rx_fifo_config);
 static inline fsp_err_t r_canfd_transfer_channel_cfg(volatile R_CANFD0_Type * p_canfd_reg,
                                                      canfd_instance_ctrl_t  * p_ctrl,
@@ -289,10 +306,14 @@ static inline fsp_err_t r_canfd_transfer_channel_cfg(volatile R_CANFD0_Type * p_
 static fsp_err_t r_canfd_transfer_cfg(canfd_instance_ctrl_t * p_ctrl,
                                       canfd_extended_cfg_t  * p_extend,
                                       canfd_global_cfg_t    * p_global_cfg);
-static fsp_err_t r_canfd_transfer_rx_fifo_close(canfd_transfer_cfg_t const * p_transfer_cfg);
-static fsp_err_t r_canfd_transfer_channel_close(canfd_transfer_cfg_t  ** pp_transfer_cfg,
-                                                volatile R_CANFD0_Type * p_canfd_reg,
-                                                uint8_t                  channel_index);
+static void r_canfd_transfer_rx_fifo_dma_disable(canfd_transfer_cfg_t const * p_transfer_cfg,
+                                                 volatile R_CANFD0_Type     * p_canfd_reg);
+static void r_canfd_transfer_channel_dma_disable(canfd_transfer_cfg_t  ** pp_transfer_cfg,
+                                                 volatile R_CANFD0_Type * p_canfd_reg,
+                                                 uint32_t                 channel_index);
+static fsp_err_t r_canfd_transfer_rx_fifo_close(canfd_transfer_cfg_t const * p_transfer_cfg, uint8_t unit);
+static fsp_err_t r_canfd_transfer_channel_close(canfd_transfer_cfg_t       ** pp_transfer_cfg,
+                                                canfd_instance_ctrl_t const * p_ctrl);
 static inline fsp_err_t r_canfd_fifo_transfer_read(can_frame_t * const p_frame, canfd_transfer_cfg_t * p_transfer_cfg);
 static void             r_canfd_mb_read_transfer(can_frame_t * const p_frame, canfd_rx_fifo_data_t const * p_data);
 static fsp_err_t        r_canfd_transfer_write(uint32_t                     channel,
@@ -360,7 +381,8 @@ const can_api_t g_can_on_canfd =              /* PRQA S 1502 # Advisory R-2.8 */
  * @retval FSP_SUCCESS                            Channel opened successfully.
  * @retval FSP_ERR_ALREADY_OPEN                   Driver already open.
  * @retval FSP_ERR_IN_USE                         Channel is already in use.
- * @retval FSP_ERR_IP_CHANNEL_NOT_PRESENT         Channel does not exist on this MCU.
+ * @retval FSP_ERR_IP_CHANNEL_NOT_PRESENT         Channel does not exist on this MCU or package.
+ * @retval FSP_ERR_INVALID_CHANNEL                Channel does not belong to the unit of the global configuration.
  * @retval FSP_ERR_ASSERTION                      A required pointer was NULL.
  * @retval FSP_ERR_CAN_INIT_FAILED                The provided nominal or data bitrate is invalid.
  *****************************************************************************************************************/
@@ -387,18 +409,28 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
     FSP_ASSERT(NULL != p_extend->p_global_cfg);          /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
     p_global_cfg = p_extend->p_global_cfg;
 
-    /*Take index for channel when device have more than one unit*/
-    p_ctrl->channel_index = (uint8_t) (p_cfg->channel - (CANFD_MAX_CHANNEL_PER_UNIT * p_global_cfg->unit));
-    channel_index         = p_ctrl->channel_index;
+    /* Check protocol mode. Other values set the reserved bit or combine FDOE and CLOE bits in FDCFG */
+    FSP_ASSERT((CANFD_PRT_MODE_FD == p_extend->prt_mode) || (CANFD_PRT_MODE_FD_ONLY == p_extend->prt_mode) ||
+               (CANFD_PRT_MODE_CC_ONLY == p_extend->prt_mode));
 
     /* Check that the module is not open, the channel is present and that it is not in use */
     FSP_ERROR_RETURN(CANFD_OPEN != p_ctrl->open, FSP_ERR_ALREADY_OPEN);                                         /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
-    FSP_ERROR_RETURN(p_cfg->channel < BSP_FEATURE_CANFD_NUM_CHANNELS, FSP_ERR_IP_CHANNEL_NOT_PRESENT);          /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+
+    /* Channel numbers can be non-contiguous on some packages, so check the channel against the valid channel mask.
+     * The range check is evaluated first so that the shift amount is always smaller than 32. */
+    FSP_ERROR_RETURN((p_cfg->channel < CANFD_PRV_MAX_CHANNEL) &&                                                /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+                     (0UL != (CANFD_PRV_VALID_CHANNEL_MASK & (1UL << p_cfg->channel))),
+                     FSP_ERR_IP_CHANNEL_NOT_PRESENT);                                                           /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+
+    /* The channel must belong to the unit of the global configuration */
+    FSP_ERROR_RETURN((p_cfg->channel / CANFD_MAX_CHANNEL_PER_UNIT) == p_global_cfg->unit,                       /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+                     FSP_ERR_INVALID_CHANNEL);
+
     FSP_ERROR_RETURN(NULL == gp_ctrl[p_cfg->channel], FSP_ERR_IN_USE);                                          /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
     /* Check that mandatory interrupts are enabled */
-    FSP_ERROR_RETURN((int32_t) p_global_cfg->rx_fifo_irq >= 0, FSP_ERR_CAN_INIT_FAILED);                        /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
-    FSP_ERROR_RETURN((int32_t) p_global_cfg->err_glb_irq >= 0, FSP_ERR_CAN_INIT_FAILED);                        /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+    FSP_ERROR_RETURN(CANFD_PRV_IRQ_IS_VALID(p_global_cfg->rx_fifo_irq), FSP_ERR_CAN_INIT_FAILED);               /* PRQA S 3432, 3469 # DP_MSR_R-20.7_UC1, Advisory D-4.9 */
+    FSP_ERROR_RETURN(CANFD_PRV_IRQ_IS_VALID(p_global_cfg->err_glb_irq), FSP_ERR_CAN_INIT_FAILED);               /* PRQA S 3432, 3469 # DP_MSR_R-20.7_UC1, Advisory D-4.9 */
 
     /* Check nominal bit timing parameters for correctness */
     FSP_ERROR_RETURN(r_canfd_bit_timing_nominal_parameter_check(p_cfg->p_bit_timing), FSP_ERR_CAN_INIT_FAILED); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
@@ -407,6 +439,10 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
     can_bit_timing_cfg_t const * p_data_timing = p_extend->p_data_timing;
     FSP_ASSERT(NULL != p_data_timing);                                                                          /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
     FSP_ERROR_RETURN(r_canfd_bit_timing_data_parameter_check(p_data_timing), FSP_ERR_CAN_INIT_FAILED);          /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+
+    /*Take index for channel when device have more than one unit*/
+    p_ctrl->channel_index = (uint8_t) (p_cfg->channel - (CANFD_MAX_CHANNEL_PER_UNIT * p_global_cfg->unit));
+    channel_index         = p_ctrl->channel_index;
 
     can_bit_timing_cfg_t const * p_bit_timing = p_cfg->p_bit_timing;
 
@@ -427,7 +463,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
         p_ctrl->txqueue_range_min = 0U;
         p_ctrl->txqueue_range_max = CANFD_PRV_TXQ_CH_OFFSET;
     }
-    else if (0U == (p_cfg->channel % 2U))
+    else if (0U == (channel_index & 1U))
     {
         /* Even channel lend buffer from the consecutive odd channel */
         p_ctrl->txmb_range_min = 0U;
@@ -461,7 +497,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
                              (tx_queue_index < p_ctrl->txqueue_range_max),
                              FSP_ERR_CAN_INIT_FAILED);                                            /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
-            /* Check Transmit Queue depth > 2 when enable transmit queue */
+            /* Check Transmit Queue depth is greater than 2 when enable transmit queue */
             FSP_ERROR_RETURN((p_extend->tx_queue_cfg[tx_queue_index].tx_queue_cfg_b.depth >= 2U), /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
                              FSP_ERR_CAN_INIT_FAILED);                                            /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
         }
@@ -480,11 +516,9 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
                                                    p_global_cfg->common_fifo_config[cfifo_start_index + 2U]),
                      FSP_ERR_CAN_INIT_FAILED);                                                               /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
-    /* Maximum 4 flex mode windown per 8 channels */
-    uint8_t max_channel_flex_tx =
-        (uint8_t) ((BSP_FEATURE_CANFD_NUM_CHANNELS > 8U) ? 8U : BSP_FEATURE_CANFD_NUM_CHANNELS);             /* PRQA S 3493 , 3494 # DP_MSR_R-14.3_UC1 */
-
-    for (uint32_t flex_tx_assign = 0U; flex_tx_assign < ((uint32_t) max_channel_flex_tx / 2U); flex_tx_assign++)
+    /* Flexible transmission buffer assignment is configured per unit: one window per channel pair, maximum 4 windows
+     * per unit. Use the same bound as flex_tx_buffer[] and the CFDGFTBAC configuration loop. */
+    for (uint32_t flex_tx_assign = 0U; flex_tx_assign < (CANFD_NUM_CHANNEL_PER_UNIT / 2U); flex_tx_assign++)
     {
         /* Check Flexible transmission buffer assignment configured and Flexible CAN mode configured isn't used simultaneously.*/
  #ifdef BSP_FEATURE_CANFD_CAN_HUB_MODE
@@ -525,7 +559,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
         p_ctrl->txqueue_range_min = 0U;
         p_ctrl->txqueue_range_max = CANFD_PRV_TXQ_CH_OFFSET;
     }
-    else if (0U == (p_cfg->channel % 2U))
+    else if (0U == (channel_index & 1U))
     {
         /* Even channel lend buffer from the consecutive odd channel */
         p_ctrl->txmb_range_min = 0U;
@@ -776,7 +810,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
 #endif
 
     /* Write TX message buffer interrupt enable bits. Only enable interrupt TXMB handled by channel */
-    if (0U == (p_cfg->channel % 2U))
+    if (0U == (channel_index & 1U))
     {
         /* Even channel lend TXMB from odd channel. Enable TXMB interrupt of odd channel */
         p_canfd_reg->CFDTMIEC[channel_index * CANFD_PRV_CFDTM_CH_LENGTH]         = p_extend->txmb_txi_enable[0];  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
@@ -820,7 +854,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
 
     /* Enable channel interrupts */
 
-    if ((int32_t) p_cfg->error_irq >= 0)
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->error_irq)) /* PRQA S 3469 # Advisory D-4.9 */
     {
 #if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
         {
@@ -831,7 +865,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
 #endif
     }
 
-    if ((int32_t) p_cfg->tx_irq >= 0)
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->tx_irq)) /* PRQA S 3469 # Advisory D-4.9 */
     {
 #if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
         {
@@ -842,7 +876,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
 #endif
     }
 
-    if ((int32_t) p_cfg->rx_irq >= 0)
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->rx_irq)) /* PRQA S 3469 # Advisory D-4.9 */
     {
 #if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
         {
@@ -853,7 +887,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
 #endif
     }
 
-    if ((int32_t) p_cfg->tx_vm_irq >= 0)
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->tx_vm_irq)) /* PRQA S 3469 # Advisory D-4.9 */
     {
 #if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
         {
@@ -864,7 +898,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
 #endif
     }
 
-    if ((int32_t) p_cfg->rx_vm_irq >= 0)
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->rx_vm_irq)) /* PRQA S 3469 # Advisory D-4.9 */
     {
 #if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
         {
@@ -875,7 +909,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
 #endif
     }
 
-    if ((int32_t) p_cfg->err_vm_irq >= 0)
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->err_vm_irq)) /* PRQA S 3469 # Advisory D-4.9 */
     {
 #if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
         {
@@ -938,7 +972,7 @@ fsp_err_t R_CANFD_Open (can_ctrl_t * const p_api_ctrl, can_cfg_t const * const p
         }
     }
 
-    /* Enable Common FIFOs can only be enable channel operation mode or channel halt mode */
+    /* Enable Common FIFOs can only be enabled channel operation mode or channel halt mode */
     for (uint32_t cfifo = 0U; cfifo < BSP_FEATURE_CANFD_NUM_CFIFO_CHANNEL; cfifo++)
     {
         uint32_t cfifo_index = (channel_index * BSP_FEATURE_CANFD_NUM_CFIFO_CHANNEL) + cfifo;
@@ -1030,7 +1064,7 @@ fsp_err_t R_CANFD_Close (can_ctrl_t * const p_api_ctrl)                     /* P
 #endif
 
     /* Disable channel interrupts */
-    if ((int32_t) p_cfg->error_irq >= 0)
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->error_irq)) /* PRQA S 3469 # Advisory D-4.9 */
     {
 #if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
         {
@@ -1041,7 +1075,7 @@ fsp_err_t R_CANFD_Close (can_ctrl_t * const p_api_ctrl)                     /* P
 #endif
     }
 
-    if ((int32_t) p_cfg->tx_irq >= 0)
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->tx_irq)) /* PRQA S 3469 # Advisory D-4.9 */
     {
 #if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
         {
@@ -1052,7 +1086,7 @@ fsp_err_t R_CANFD_Close (can_ctrl_t * const p_api_ctrl)                     /* P
 #endif
     }
 
-    if ((int32_t) p_cfg->rx_irq >= 0)
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->rx_irq)) /* PRQA S 3469 # Advisory D-4.9 */
     {
 #if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
         {
@@ -1063,11 +1097,51 @@ fsp_err_t R_CANFD_Close (can_ctrl_t * const p_api_ctrl)                     /* P
 #endif
     }
 
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->tx_vm_irq)) /* PRQA S 3469 # Advisory D-4.9 */
+    {
+#if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
+        {
+            R_BSP_ORed_IrqCfgDisable(p_extend->vmtx_ored_int);
+        }
+#else
+        R_BSP_IrqDisable(p_cfg->tx_vm_irq);
+#endif
+    }
+
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->rx_vm_irq)) /* PRQA S 3469 # Advisory D-4.9 */
+    {
+#if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
+        {
+            R_BSP_ORed_IrqCfgDisable(p_extend->vmrx_ored_int);
+        }
+#else
+        R_BSP_IrqDisable(p_cfg->rx_vm_irq);
+#endif
+    }
+
+    if (CANFD_PRV_IRQ_IS_VALID(p_cfg->err_vm_irq)) /* PRQA S 3469 # Advisory D-4.9 */
+    {
+#if BSP_FEATURE_DEVICE_HAS_ORED_IRQ
+        {
+            R_BSP_ORed_IrqCfgDisable(p_extend->vmerr_ored_int);
+        }
+#else
+        R_BSP_IrqDisable(p_cfg->err_vm_irq);
+#endif
+    }
+
     /* Disable Global Error interrupt if the handler channel is being closed */
     if (p_global_cfg->channel_error == p_cfg->channel)
     {
         R_BSP_IrqDisable(p_global_cfg->err_glb_irq);
     }
+
+#if CANFD_CFG_TRANSFER_SUPPORT_ENABLE
+
+    /* Stop the DMA transfer requests of this channel and wait for ongoing transfers to complete
+     * before the channel leaves communication mode */
+    r_canfd_transfer_channel_dma_disable(p_extend->p_transfer_cfg, p_canfd_reg, channel_index);
+#endif
 
     /* Set channel to Sleep */
 #if !defined(BSP_VLAB_HARDWARE_BASED_USED) || !(BSP_VLAB_HARDWARE_BASED_USED)
@@ -1083,7 +1157,7 @@ fsp_err_t R_CANFD_Close (can_ctrl_t * const p_api_ctrl)                     /* P
     {
         if (tx_queue_index < CANFD_PRV_TXQ_CH_OFFSET)
         {
-            /* Transmit queue belong this channel */
+            /* Transmit queue belong to this channel */
             p_canfd_reg->CFDTXQ[tx_queue_index].CC[p_ctrl->channel_index] = 0; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
         }
         else
@@ -1095,7 +1169,7 @@ fsp_err_t R_CANFD_Close (can_ctrl_t * const p_api_ctrl)                     /* P
 
     /* Disable TX message buffer interrupt. Only disable interrupt TXMB handled by channel */
     uint32_t lend_txmb = CANFD_PRV_LEND_BUFF_GET(p_canfd_reg, channel_index);                                    /* PRQA S 0310, 0312, 0488, 0662, 3469 # DP_MSR_R-11.3_UC1 , DP_MSR_R-11.8_UC1 , Advisory R-18.4 , DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 , Advisory D-4.9 */
-    if (0U == (channel_index % 2U))
+    if (0U == (channel_index & 1U))
     {
         /* Even channel owns both of its words and the buffers lent from the consecutive odd channel */
         p_canfd_reg->CFDTMIEC[channel_index * CANFD_PRV_CFDTM_CH_LENGTH]         = 0;                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
@@ -1112,12 +1186,19 @@ fsp_err_t R_CANFD_Close (can_ctrl_t * const p_api_ctrl)                     /* P
     /* Reset global control struct pointer */
     gp_ctrl[p_cfg->channel] = NULL;
 
-    /* If all channel is close set CANFD to SLEEP*/
+    /* If all channel are closed set CANFD to SLEEP*/
     global_close_sts = r_canfd_is_all_channel_close(p_global_cfg->unit);
     if (global_close_sts)
     {
         /* Disable RX FIFO interrupt */
         R_BSP_IrqDisable(p_global_cfg->rx_fifo_irq);
+
+#if CANFD_CFG_TRANSFER_SUPPORT_ENABLE
+
+        /* Stop the RX FIFO DMA transfer requests and wait for ongoing transfers to complete
+         * before the unit enters global reset */
+        r_canfd_transfer_rx_fifo_dma_disable(p_global_cfg->transfer_rx_fifo_cfg, p_canfd_reg);
+#endif
 
         /* Clear flag manually before enter global reset mode */
 #ifdef BSP_VLAB_HARDWARE_BASED_USED
@@ -1195,10 +1276,10 @@ fsp_err_t R_CANFD_Close (can_ctrl_t * const p_api_ctrl)                     /* P
 #if CANFD_CFG_TRANSFER_SUPPORT_ENABLE
     if (global_close_sts)
     {
-        (void) r_canfd_transfer_rx_fifo_close(p_global_cfg->transfer_rx_fifo_cfg);
+        (void) r_canfd_transfer_rx_fifo_close(p_global_cfg->transfer_rx_fifo_cfg, p_global_cfg->unit);
         p_global_cfg->status_transfer_cfg = 0;
     }
-    (void) r_canfd_transfer_channel_close(p_extend->p_transfer_cfg, p_global_cfg->p_canfd_reg, p_ctrl->channel_index);
+    (void) r_canfd_transfer_channel_close(p_extend->p_transfer_cfg, p_ctrl);
 #endif
 
     /* Set driver to closed */
@@ -1320,7 +1401,7 @@ fsp_err_t R_CANFD_Write (can_ctrl_t * const p_api_ctrl, can_buffer_t buffer, can
  *
  * @retval FSP_SUCCESS                      Operation succeeded.
  * @retval FSP_ERR_NOT_OPEN                 Control block not open.
- * @retval FSP_ERR_INVALID_ARGUMENT         Buffer number invalid to used.
+ * @retval FSP_ERR_INVALID_ARGUMENT         Buffer number invalid to use.
  * @retval FSP_ERR_ASSERTION                p_api_ctrl or p_frame or register of buffer is NULL.
  * @retval FSP_ERR_BUFFER_EMPTY             Buffer or FIFO is empty.
  * @retval FSP_ERR_UNSUPPORTED              Selected buffer is not supported.
@@ -1747,7 +1828,7 @@ fsp_err_t R_CANFD_StartBusIdleCnt (can_ctrl_t * const p_api_ctrl)               
  * Implements @ref can_api_t::callbackSet.
  *
  * @param[in]     p_api_ctrl             Pointer to the CAN control block.
- * @param[out]    p_idle_time_ns         Pointer to memory block store idle time in nanoseconds.
+ * @param[out]    p_idle_time_ns         Pointer to memory block to store idle time in nanoseconds.
  *
  * @retval  FSP_SUCCESS                  Callback updated successfully.
  * @retval  FSP_ERR_ASSERTION            A required pointer is NULL.
@@ -1816,7 +1897,7 @@ fsp_err_t R_CANFD_StopBusIdleCnt (can_ctrl_t * const p_api_ctrl, uint32_t * p_id
  *
  * @retval  FSP_SUCCESS                  Callback updated successfully.
  * @retval  FSP_ERR_NOT_OPEN             The control block has not been opened.
- * @retval  FSP_ERR_INVALID_MODE         Bus idle counter only available in normal operation mode.
+ * @retval  FSP_ERR_INVALID_MODE         PNF available in normal operation mode.
  **********************************************************************************************************************/
 fsp_err_t R_CANFD_PNFTransition (can_ctrl_t * const p_api_ctrl)                  /* PRQA S 1503, 3673 # DP_MSR_R-2.1_UC1 , Advisory R-8.13 */
 {
@@ -1872,7 +1953,7 @@ fsp_err_t R_CANFD_PNFTransition (can_ctrl_t * const p_api_ctrl)                 
 #endif
 
 /*******************************************************************************************************************//**
- * Stop bus idle time measurement and return the idle time in nanoseconds.
+ * Perform CANFD RAM test.
  * Implements @ref can_api_t::callbackSet.
  *
  * @param[in]     p_api_ctrl             Pointer to the CAN control block.
@@ -1882,7 +1963,7 @@ fsp_err_t R_CANFD_PNFTransition (can_ctrl_t * const p_api_ctrl)                 
  *
  * @retval  FSP_SUCCESS                  Callback updated successfully.
  * @retval  FSP_ERR_ALREADY_OPEN         The control block has  been opened.
- * @retval  FSP_ERR_INVALID_ARGUMENT     Page index invalid to used.
+ * @retval  FSP_ERR_INVALID_ARGUMENT     Page index invalid to use.
  * @retval  FSP_ERR_INVALID_MODE         Field RAM test does not support.
  * @retval  FSP_ERR_INVALID_DATA         Data is invalid.
  **********************************************************************************************************************/
@@ -1969,10 +2050,10 @@ fsp_err_t R_CANFD_RAMTest (can_ctrl_t * const      p_api_ctrl, /* PRQA S 1503 # 
     /* Enable RAM Test Mode */
     p_canfd_reg->CFDGTSTCTR |= R_CANFD0_CFDGTSTCTR_RTME_Msk; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
-    /* Enable RAM Test Mode */
+    /* Select RAM test page */
     p_canfd_reg->CFDGTSTCFG_b.RTMPS = page_id;               /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
-    /* Caculate limit accessed byte if page id is the last page
+    /* Calculate limit accessed byte if page id is the last page
      * Page index has value from 0 to (max page ram - 1) */
     if (page_id == (p_ram_test_infor->ram_max_page - CANFD_ONE))
     {
@@ -1986,11 +2067,11 @@ fsp_err_t R_CANFD_RAMTest (can_ctrl_t * const      p_api_ctrl, /* PRQA S 1503 # 
     err = r_canfd_ram_check_algorithm(p_global_cfg);
     FSP_ERROR_RETURN(FSP_SUCCESS == err, err); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
-    /* RAM test using checker walkpath algorith type 0 */
+    /* RAM test using checker walkpath algorithm type 0 */
     err = r_canfd_ram_walkpath_algorithm(p_global_cfg, CAN_RAMTEST_WALK_TYPE_0);
     FSP_ERROR_RETURN(FSP_SUCCESS == err, err); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
-    /* RAM test using checker walkpath algorith type 1 */
+    /* RAM test using checker walkpath algorithm type 1 */
     err = r_canfd_ram_walkpath_algorithm(p_global_cfg, CAN_RAMTEST_WALK_TYPE_1);
     FSP_ERROR_RETURN(FSP_SUCCESS == err, err); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
@@ -2051,7 +2132,7 @@ static bool r_canfd_bit_timing_data_parameter_check (can_bit_timing_cfg_t const 
                      (p_bit_timing->baud_rate_prescaler >= CANFD_BAUD_RATE_PRESCALER_MIN),
                      false);                                                                 /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
-    /* Check that TSEG1 > TSEG2 >= SJW for nominal bitrate per section "Bit Timing Conditions" in the
+    /* Check that TSEG1 > TSEG2 >= SJW for data bitrate per section "Bit Timing Conditions" in the
      * RH850/U2x microcontroller User's Manual. */
 
     /* Check Time Segment 1 is greater than Time Segment 2 */
@@ -2065,12 +2146,12 @@ static bool r_canfd_bit_timing_data_parameter_check (can_bit_timing_cfg_t const 
 }
 
 /*******************************************************************************************************************//**
- * Check buffer number is a valid
+ * Check buffer number is valid
  * @param[in]  p_ctrl                   CANFD control block
  * @param[in]  buffer                   buffer number id
  *
  * @retval FSP_SUCCESS                  Validation successful
- * @retval FSP_ERR_INVALID_ARGUMENT     Invalid field in rtc_time_t structure
+ * @retval FSP_ERR_INVALID_ARGUMENT     Invalid buffer number
  * @retval FSP_ERR_UNSUPPORTED          Selected buffer is not supported.
  **********************************************************************************************************************/
 static fsp_err_t r_canfd_validate_tx_buffer (canfd_instance_ctrl_t const * p_ctrl, can_buffer_t buffer)
@@ -2096,7 +2177,7 @@ static fsp_err_t r_canfd_validate_tx_buffer (canfd_instance_ctrl_t const * p_ctr
 
     if (CAN_BUFFER_TYPE_TX_PRIORITY == buffer_type)
     {
-        /* Check TXMB is not allocate in TX Queue */
+        /* Check TXMB is not allocated in TX Queue */
         FSP_ERROR_RETURN(buffer_num <                                                                                   /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
                          (CANFD_PRV_TXMB_CHANNEL_OFFSET -
                           ((uint32_t) p_extend_cfg->tx_queue_cfg[buffer_num].tx_queue_cfg_b.depth + 1U)),
@@ -2108,7 +2189,7 @@ static fsp_err_t r_canfd_validate_tx_buffer (canfd_instance_ctrl_t const * p_ctr
 
     if (CAN_BUFFER_TYPE_TX_FIFO == buffer_type)
     {
-        /* CANFD only have 3 common FIFO to be configured in TX Mode */
+        /* CANFD only have 3 common FIFOs to be configured in TX Mode */
         FSP_ERROR_RETURN(buffer_num < BSP_FEATURE_CANFD_NUM_CFIFO_CHANNEL, FSP_ERR_UNSUPPORTED); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
         uint32_t cfifo_index = (channel_index * BSP_FEATURE_CANFD_NUM_CFIFO_CHANNEL) + buffer_num;
 
@@ -2149,7 +2230,7 @@ static fsp_err_t r_canfd_validate_tx_buffer (canfd_instance_ctrl_t const * p_ctr
  *
  * @retval FSP_SUCCESS                  Validation successful
  * @retval FSP_ERR_INVALID_ARGUMENT     Selected buffer is invalid to use.
- * @retval FSP_ERR_UNSUPPORTED          Selected buffer is not supported by.
+ * @retval FSP_ERR_UNSUPPORTED          Selected buffer is not supported.
  **********************************************************************************************************************/
 static fsp_err_t r_canfd_validate_rx_buffer (const can_cfg_t * p_cfg, can_buffer_t buffer)
 {
@@ -2246,7 +2327,7 @@ static inline bool r_canfd_cfifo_link_queue_check (const can_cfg_t * p_cfg)
         {
             uint32_t cfifo_index = cfifo + (channel_index * BSP_FEATURE_CANFD_NUM_CFIFO_CHANNEL);
 
-            /* Check COM FIFO is enable and is gateway or transmit, if txmb link of COM FIFO
+            /* Check COM FIFO is enabled and is gateway or transmit, if txmb link of COM FIFO
              * is used for TXQ*/
             if ((0U != p_global_cfg->common_fifo_config[cfifo_index].cfifo_cfg_b.enable) &&
                 ((uint32_t) CANFD_CFIFO_MODE_RECEIVE !=
@@ -2265,7 +2346,7 @@ static inline bool r_canfd_cfifo_link_queue_check (const can_cfg_t * p_cfg)
                                              p_extend_cfg->tx_queue_cfg[CANFD_PRV_TXQ_INDEX_3].tx_queue_cfg_b.depth);
         for (uint32_t cfifo = 0; cfifo < BSP_FEATURE_CANFD_NUM_CFIFO_CHANNEL; cfifo++)
         {
-            /* Check COM FIFO is enable and is gateway or transmit, if txmb link of COM FIFO
+            /* Check COM FIFO is enabled and is gateway or transmit, if txmb link of COM FIFO
              * is used for TXQ*/
             uint32_t cfifo_index = cfifo + (channel_index * BSP_FEATURE_CANFD_NUM_CFIFO_CHANNEL);
             if ((0U != p_global_cfg->common_fifo_config[cfifo_index].cfifo_cfg_b.enable) &&
@@ -2335,7 +2416,7 @@ static fsp_err_t r_canfd_mb_read (uint32_t                 channel,
     }
     else
     {
-        /*Get status of select RXMB */
+        /*Get status of selected RXMB */
         buffer_reg = buffer_index >> 5U;                                                                          // Divide by 32
         buffer_pos = buffer_index & (((uint32_t) 1U << 5U) - 1U);                                                 // Get remainder of 32.
         FSP_ERROR_RETURN(0U != (p_canfd_reg->CFDRMND[buffer_reg] & ((uint32_t) 1U << buffer_pos)),                /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
@@ -2430,7 +2511,7 @@ static fsp_err_t r_canfd_mb_read (uint32_t                 channel,
 }
 
 /*******************************************************************************************************************//**
- * Wrtie to a Message Buffer.
+ * Write to a Message Buffer.
  *
  * @param[in]     channel            Channel index of CANFD Unit
  * @param[out]    buffer_type        Type of buffer to write
@@ -2699,32 +2780,31 @@ static void r_canfd_mode_ctr_set (volatile uint32_t * p_ctr_reg, can_operation_m
 }
 
 /*******************************************************************************************************************//**
- * Caculate number of channels for unit
+ * Calculate number of channels for unit
  * @param[in]  unit            - Unit of global config
  **********************************************************************************************************************/
 static inline uint32_t r_canfd_caculate_no_channel (uint8_t unit)
 {
-    /*Declare number of channel of unit*/
-    uint32_t no_channel     = 0;
-    uint32_t remain_channel = 0;
+    uint32_t no_channel    = 0U;
+    uint32_t start_channel = (uint32_t) unit * CANFD_PRV_CHANNELS_OFFSET;
 
-    /*Caculate base register*/
-    uint8_t base = (uint8_t) (unit * CANFD_PRV_CHANNELS_OFFSET);
-
-    /* Calculated number of channels of unit */
-    remain_channel =
-        (BSP_FEATURE_CANFD_NUM_CHANNELS <= base) ? 0U : (uint32_t) (BSP_FEATURE_CANFD_NUM_CHANNELS - base);
-
-    no_channel =
-        (remain_channel >= CANFD_PRV_CHANNELS_OFFSET) ? CANFD_PRV_CHANNELS_OFFSET : remain_channel;
+    /* Count the channels of this unit that are present in the valid channel mask (channel numbers can be
+     * non-contiguous on some packages). The range check keeps the shift amount smaller than 32. */
+    for (uint32_t channel = start_channel; channel < (start_channel + CANFD_PRV_CHANNELS_OFFSET); channel++)
+    {
+        if ((channel < CANFD_PRV_MAX_CHANNEL) && (0UL != (CANFD_PRV_VALID_CHANNEL_MASK & (1UL << channel))))
+        {
+            no_channel++;
+        }
+    }
 
     return no_channel;
 }
 
 /*******************************************************************************************************************//**
- * Caculate max ram page for chosed unit
- * @param[in]  unit            - Unit of global config
- * @param[in]     ram_field       Field RAM to test
+ * Calculate max ram page for chosen unit
+ * @param[in]  unit            Unit of global config
+ * @param[in]  ram_field       Field RAM to test
  **********************************************************************************************************************/
 static uint32_t r_canfd_ram_caculate_max_page (uint8_t unit, canfd_ramtest_field_t ram_field)
 {
@@ -2740,29 +2820,29 @@ static uint32_t r_canfd_ram_caculate_max_page (uint8_t unit, canfd_ramtest_field
     /* Get number channels of unit */
     no_channel = r_canfd_caculate_no_channel(unit);
 
-    /* Check current RAM test field and caculate max ram per unit */
+    /* Check current RAM test field and calculate max ram per unit */
     if (0U != (uint32_t) ram_field)
     {
 #ifdef BSP_FEATURE_CANFD_PN_MODE
 
-        /* Caculate ram if ram test field is PNF field */
+        /* Calculate ram if ram test field is PNF field */
         max_ram_unit = no_channel * BSP_FEATURE_CANFD_PFLRAM_PER_CHANNEL;
 #endif
     }
     else
     {
-        /* Caculate ram if ram test field is AFL MRAM field */
+        /* Calculate ram if ram test field is AFL MRAM field */
         max_ram_unit = no_channel * BSP_FEATURE_CANFD_AFLMRAM_PER_CHANNEL;
     }
 
-    /* One page RAM have 64bytes. Max pages is equal all bytes divide number bytes of 1 page */
+    /* One page RAM have 256 bytes. Max pages is equal all bytes divide number bytes of 1 page */
     max_ram_page = (max_ram_unit + CANFD_RAM_NUM_BYTES_PER_PAGE - CANFD_ONE) / CANFD_RAM_NUM_BYTES_PER_PAGE;
 
     return max_ram_page;
 }
 
 /*******************************************************************************************************************//**
- * Caculate the unaccessed byte for the last page
+ * Calculate the unaccessed byte for the last page
  * @param[in]     p_global_cfg       Pointer to global configuration
  **********************************************************************************************************************/
 static uint32_t r_canfd_ram_caculate_limit_byte (canfd_global_cfg_t const * p_global_cfg)
@@ -2773,19 +2853,19 @@ static uint32_t r_canfd_ram_caculate_limit_byte (canfd_global_cfg_t const * p_gl
 
     uint32_t no_channel = r_canfd_caculate_no_channel(p_global_cfg->unit);
 
-    /*Check current RAM test field and caculate max ram per unit*/
+    /*Check current RAM test field and calculate max ram per unit*/
     if (0U != (uint32_t) p_infor_ram->ram_field)
     {
 #ifdef BSP_FEATURE_CANFD_PN_MODE
 
-        /* Caculate ram if ram test field is PNF field */
+        /* Calculate ram if ram test field is PNF field */
         max_byte_per_unit    = p_infor_ram->ram_max_page * CANFD_RAM_NUM_BYTES_PER_PAGE;
         actual_byte_per_unit = no_channel * BSP_FEATURE_CANFD_PFLRAM_PER_CHANNEL;
 #endif
     }
     else
     {
-        /* Caculate ram if ram test field is AFL MRAM field */
+        /* Calculate ram if ram test field is AFL MRAM field */
         max_byte_per_unit    = p_infor_ram->ram_max_page * CANFD_RAM_NUM_BYTES_PER_PAGE;
         actual_byte_per_unit = no_channel * BSP_FEATURE_CANFD_AFLMRAM_PER_CHANNEL;
     }
@@ -2818,7 +2898,7 @@ static void r_canfd_set_ram_data (canfd_global_cfg_t const * p_global_cfg, canfd
         ram_init_data = CANFD_RAM_TEST_CLEAR_DATA;
     }
 
-    /* Caculate number of pages which can be access */
+    /* Calculate number of pages which can be accessed */
     if (0U != infor_ram->unaccessed_ram_entry)
     {
         entry_access = CANFD_RAM_PAGE_SIZE_ACCESS_REG - infor_ram->unaccessed_ram_entry;
@@ -2849,7 +2929,7 @@ static fsp_err_t r_canfd_ram_check_algorithm (canfd_global_cfg_t const * p_globa
 
     if (0U != infor_ram->unaccessed_ram_entry)
     {
-        /* Caculate number of pages which can be access */
+        /* Calculate number of pages which can be accessed */
         entry_access = CANFD_RAM_PAGE_SIZE_ACCESS_REG - infor_ram->unaccessed_ram_entry;
     }
     else
@@ -2905,7 +2985,7 @@ static fsp_err_t r_canfd_ram_walkpath_algorithm (canfd_global_cfg_t const * p_gl
 
     if (0U != infor_ram->unaccessed_ram_entry)
     {
-        /* Caculate number of pages which can be access */
+        /* Calculate number of pages which can be accessed */
         entry_access = CANFD_RAM_PAGE_SIZE_ACCESS_REG - infor_ram->unaccessed_ram_entry;
     }
     else
@@ -2995,7 +3075,7 @@ static void r_canfd_handle_txmb (canfd_instance_ctrl_t const * p_ctrl, can_callb
     /* Get the CANFD register block base */
     p_canfd_reg = p_global_cfg->p_canfd_reg;
 
-    /*Take index for channel when device have more than one unit*/
+    /*Take index for channel when device has more than one unit*/
     channel_index   = p_ctrl->channel_index;
     cfdtm_sts_index = (uint32_t) channel_index << 1U;
 
@@ -3037,7 +3117,7 @@ static void r_canfd_handle_txmb (canfd_instance_ctrl_t const * p_ctrl, can_callb
         }
     }
 
-    /* Only handle if the txmb is belonged in this channel */
+    /* Only handle if the txmb is belonged to this channel */
     if ((txmb >= p_ctrl->txmb_range_min) && (txmb < p_ctrl->txmb_range_max))
     {
         /* Clear TX complete/abort flags */
@@ -3290,13 +3370,24 @@ static void r_canfd_handle_txhistory (canfd_instance_ctrl_t const * p_ctrl, can_
         /*Get correct label of AFL label*/
         p_args->label = p_txh_regs->ACC1_b.TID;                                           /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
-        /* Caculate buffer type
+        /* Calculate buffer type
          *  b001: Flat TX Message Buffer
          *  b010: TX FIFO MB Number and GW FIFO MB Number
          *  b100: TX Queue MB Number.
          */
         buffer_type = p_txh_regs->ACC0_b.BT;                                              /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
         buffer_num  = p_txh_regs->ACC0_b.BN;                                              /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+#ifdef BSP_FEATURE_CANFD_FFI_MODE
+
+        /* Get the channel of the current entry if FFI mode is used. Must be read before the callback is invoked and
+         * before the history pointer is updated. */
+        if (0U != p_canfd_reg->CFDGFFIMC_b.FFIEN)                                           /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        {
+            p_args->channel = (uint32_t) p_txh_regs->ACC0_b.CH +                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                              ((uint32_t) CANFD_MAX_CHANNEL_PER_UNIT * p_global_cfg->unit); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        }
+#endif
 
         if ((uint8_t) CANFD_THL_BUFF_TYPE_TXQUEUE == buffer_type)
         {
@@ -3315,17 +3406,8 @@ static void r_canfd_handle_txhistory (canfd_instance_ctrl_t const * p_ctrl, can_
         p_canfd_reg->CFDTHLPCTR[channel_index] = CANFD_PRV_UPDATE_POINTER_CMD; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
     }
 
-#ifdef BSP_FEATURE_CANFD_FFI_MODE
-
-    /* Get the channel if FFI mode is used. */
-    if (0U != p_canfd_reg->CFDGFFIMC_b.FFIEN)    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-    {
-        p_args->channel = p_txh_regs->ACC0_b.CH; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-    }
-#endif
-
     /* Clear Interrupt Flag */
-    p_canfd_reg->CFDTHLSTS_b[channel_index].THLIF = 0; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_canfd_reg->CFDTHLSTS_b[channel_index].THLIF = 0;                         /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 }
 
 /*******************************************************************************************************************//**
@@ -3359,12 +3441,11 @@ static uint8_t r_canfd_bytes_to_dlc (uint16_t bytes)
  **********************************************************************************************************************/
 static bool r_canfd_is_all_channel_close (uint8_t unit)
 {
-    uint8_t start_channel = (uint8_t) (unit * CANFD_PRV_CHANNELS_OFFSET);
+    uint32_t start_channel = (uint32_t) unit * CANFD_PRV_CHANNELS_OFFSET;
 
-    /* Calculate number of channels belonging to this unit */
-    uint8_t no_channel = (uint8_t) r_canfd_caculate_no_channel(unit);
-
-    for (uint8_t channel_idx = start_channel; channel_idx < (no_channel + start_channel); channel_idx++)
+    /* Check every channel slot of the unit. Channel numbers can be non-contiguous on some packages, and the slot
+     * of a channel that is not bonded out always stays NULL. */
+    for (uint32_t channel_idx = start_channel; channel_idx < (start_channel + CANFD_PRV_CHANNELS_OFFSET); channel_idx++)
     {
         if (gp_ctrl[channel_idx] != NULL)
         {
@@ -3464,7 +3545,7 @@ static inline void r_canfd_thl_handle_txqueue (canfd_instance_ctrl_t const * con
 
     if (buffer_num < (uint32_t) CANFD_THIRTY_TWO)
     {
-        /* TX Queues 0 and 1 are available from TXMB0 to TXMB16 (on devices U2Bx, U2Cx)
+        /* TX Queues 0 and 1 are available from TXMB0 to TXMB15 (on devices U2Bx, U2Cx)
          * and from TXMB0 to TXMB31 (on device U2Ax, except U2A6). */
         if (buffer_num <= (uint32_t) (p_extend->tx_queue_cfg[CANFD_PRV_TXQ_INDEX_0].tx_queue_cfg_b.depth))
         {
@@ -3867,6 +3948,8 @@ static void r_canfd_setting_filter_rule (canfd_instance_ctrl_t const * p_ctrl)
     /* Lock AFL */
     p_canfd_reg->CFDGAFLECTR = 0;      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
+#ifdef BSP_FEATURE_CANFD_PN_MODE
+
     /* Get PNFL entry and limit */
     uint32_t pnf_entry = 0;
     uint32_t pnf_max   = p_global_cfg->pnf_rule_num[0];
@@ -3875,8 +3958,6 @@ static void r_canfd_setting_filter_rule (canfd_instance_ctrl_t const * p_ctrl)
         pnf_entry += p_global_cfg->pnf_rule_num[channel_cnt - 1U];
         pnf_max   += p_global_cfg->pnf_rule_num[channel_cnt];
     }
-
-#ifdef BSP_FEATURE_CANFD_PN_MODE
 
     /* Unlock PNFL */
     p_canfd_reg->CFDGPFLECTR |= R_CANFD0_CFDGPFLECTR_PFLDAE_Msk;                             /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
@@ -3995,7 +4076,8 @@ static void r_canfd_data_transfer_reset (canfd_transfer_cfg_t * p_transfer_cfg)
  * @param[in]  p_canfd_reg                  Base address of the CANFD register block
  * @param[in]  p_ctrl                       Pointer to CANFD control block
  * @param[in]  p_transfer_cfg               Pointer to CANFD transfer configuration
- * @param[in]  index                        Index of CANFD transfer context
+ * @param[in]  index                        RX FIFO index within the unit
+ * @param[in]  unit                         CANFD unit owning the RX FIFO
  * @param[in]  rx_fifo_config               RX FIFO configuration
  *
  * @retval FSP_SUCCESS                      Successful open transfer module.
@@ -4005,9 +4087,11 @@ static inline fsp_err_t r_canfd_transfer_rx_fifo_cfg (volatile R_CANFD0_Type * p
                                                       canfd_instance_ctrl_t  * p_ctrl,
                                                       canfd_transfer_cfg_t   * p_transfer_cfg,
                                                       uint8_t                  index,
+                                                      uint8_t                  unit,
                                                       canfd_rx_fifo_cfg_t      rx_fifo_config) /* PRQA S 0759 # Advisory R-19.2 */
 {
-    fsp_err_t err = FSP_SUCCESS;
+    fsp_err_t err     = FSP_SUCCESS;
+    uint8_t   ctx_idx = (uint8_t) CANFD_SET_INDEX_RX_FIFO_CONTEXT(unit, index);                /* PRQA S 3469 # Advisory D-4.9 */
 
     p_canfd_reg->CFDCDTCT |= ((uint32_t) 1U << (uint32_t) p_transfer_cfg->type);               /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
@@ -4017,12 +4101,12 @@ static inline fsp_err_t r_canfd_transfer_rx_fifo_cfg (volatile R_CANFD0_Type * p
 
     p_transfer_cfg->p_src = (void *) &p_canfd_reg->CFDRF[index];                               /* PRQA S 0312, 0662 # DP_MSR_R-11.8_UC1 , DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
-    canfd_transfer_context[index].p_ctrl         = p_ctrl;
-    canfd_transfer_context[index].p_transfer_cfg = p_transfer_cfg;
+    canfd_transfer_context[ctx_idx].p_ctrl         = p_ctrl;
+    canfd_transfer_context[ctx_idx].p_transfer_cfg = p_transfer_cfg;
 
     (void) p_transfer_cfg->p_transfer->p_api->callbackSet(p_transfer_cfg->p_transfer->p_ctrl,
                                                           &canfd_rx_fifo_transfer_callback, /* PRQA S 3635 # Advisory R-17.12 */
-                                                          &canfd_transfer_context[index],
+                                                          &canfd_transfer_context[ctx_idx],
                                                           NULL);
 
     p_transfer_cfg->p_transfer->p_cfg->p_info->p_src  = p_transfer_cfg->p_src;
@@ -4041,7 +4125,7 @@ static inline fsp_err_t r_canfd_transfer_rx_fifo_cfg (volatile R_CANFD0_Type * p
 }
 
 /*******************************************************************************************************************//**
- * Configuration CANFD Common FIFO 0 - 2 and Trasnmit Queue 0 - 3 Transfer
+ * Configuration CANFD Common FIFO 0 - 2 and Transmit Queue 0 - 3 Transfer
  *
  * @param[in]  p_canfd_reg                  Base address of the CANFD register block
  * @param[in]  p_ctrl                       Pointer to CANFD control block
@@ -4166,6 +4250,7 @@ static fsp_err_t r_canfd_transfer_cfg (canfd_instance_ctrl_t * p_ctrl,
                                                    p_ctrl,
                                                    &p_global_cfg->transfer_rx_fifo_cfg[fifo_idx],
                                                    fifo_idx,
+                                                   p_global_cfg->unit,
                                                    p_global_cfg->rx_fifo_config[fifo_idx]);
                 FSP_ERROR_RETURN(FSP_SUCCESS == err, err); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
             }
@@ -4177,8 +4262,7 @@ static fsp_err_t r_canfd_transfer_cfg (canfd_instance_ctrl_t * p_ctrl,
     /* Configure this channel's Common FIFO / TX Queue transfers */
     for (uint8_t cfg_idx = 0; cfg_idx < (CANFD_CHANNEL_MAX_TRANSFER_CFG - 1U); cfg_idx++)
     {
-        if ((NULL != p_extend->p_transfer_cfg) && (NULL != p_extend->p_transfer_cfg[cfg_idx]) &&
-            (NULL != p_extend->p_transfer_cfg[cfg_idx]->p_transfer))
+        if ((NULL != p_extend->p_transfer_cfg[cfg_idx]) && (NULL != p_extend->p_transfer_cfg[cfg_idx]->p_transfer))
         {
             /* Advance the CFIFO/TXQ register offsets after each entry pair */
             if (1U == (cfg_idx & 1U))
@@ -4232,27 +4316,106 @@ static fsp_err_t r_canfd_transfer_cfg (canfd_instance_ctrl_t * p_ctrl,
 }
 
 /*******************************************************************************************************************//**
+ * Disable the RX FIFO DMA transfer requests of the unit.
+ *
+ * Clears each DMA transfer enable bit and waits until the matching status bit reports "transfer stopped",
+ * as required by the DMA disable flow of the hardware manual.
+ *
+ * @param[in]  p_transfer_cfg               Pointer to CANFD transfer configuration
+ * @param[in]  p_canfd_reg                  Base address of the CANFD register block
+ **********************************************************************************************************************/
+static void r_canfd_transfer_rx_fifo_dma_disable (canfd_transfer_cfg_t const * p_transfer_cfg,
+                                                  volatile R_CANFD0_Type     * p_canfd_reg)
+{
+    uint32_t reg_pos = 0U;
+
+    for (uint8_t rx_fifo_idx = 0; rx_fifo_idx < BSP_FEATURE_CANFD_NUM_RXFIFO; rx_fifo_idx++)
+    {
+        if (NULL != p_transfer_cfg[rx_fifo_idx].p_transfer)
+        {
+            /* Save the bit position of the CFDCDTCT operation to an independent variable */
+            reg_pos = (uint32_t) 1U << ((uint32_t) p_transfer_cfg[rx_fifo_idx].type);
+
+            /* Clear bit register control CFDCDTCT to disable request DMA */
+            p_canfd_reg->CFDCDTCT &= ~(reg_pos);
+
+            /* Wait to bit status register CFDCDTSTS was cleared to disable transfer DMA */
+            FSP_HARDWARE_REGISTER_WAIT((p_canfd_reg->CFDCDTSTS & reg_pos), 0U);
+        }
+    }
+}
+
+/*******************************************************************************************************************//**
+ * Disable the Common FIFO and TXQ DMA transfer requests of one channel.
+ *
+ * @param[in]  pp_transfer_cfg              Pointer to Array CANFD transfer configuration
+ * @param[in]  p_canfd_reg                  Base address of the CANFD register block
+ * @param[in]  channel_index                CANFD channel index within the unit
+ **********************************************************************************************************************/
+static void r_canfd_transfer_channel_dma_disable (canfd_transfer_cfg_t  ** pp_transfer_cfg,
+                                                  volatile R_CANFD0_Type * p_canfd_reg,
+                                                  uint32_t                 channel_index)
+{
+    uint32_t reg_pos = 0U;
+
+    for (uint8_t ch_cfg_idx = 0; ch_cfg_idx < (CANFD_CHANNEL_MAX_TRANSFER_CFG - 1U); ch_cfg_idx++)
+    {
+        if ((NULL != pp_transfer_cfg) && (NULL != pp_transfer_cfg[ch_cfg_idx]) &&
+            (NULL != pp_transfer_cfg[ch_cfg_idx]->p_transfer))
+        {
+            if (CANFD_TRANSFER_BUFFER_COMMON_FIFO_0 == pp_transfer_cfg[ch_cfg_idx]->type)
+            {
+                reg_pos = (uint32_t) 1U << ((uint32_t) pp_transfer_cfg[ch_cfg_idx]->type + channel_index);
+
+                /* Common FIFO mode RX */
+                p_canfd_reg->CFDCDTCT &= ~(reg_pos); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+                /* Wait to bit status register CFDCDTSTS was cleared to disable transfer DMA */
+                FSP_HARDWARE_REGISTER_WAIT((p_canfd_reg->CFDCDTSTS & reg_pos), 0U);
+            }
+            else
+            {
+                reg_pos = (uint32_t) 1U <<
+                          ((((uint32_t) pp_transfer_cfg[ch_cfg_idx]->type - (uint32_t) CANFD_TRANSFER_BUFFER_TXQ_0) *
+                            8U) +
+                           channel_index);
+
+                /* Common FIFO mode TX and TXQ0/3 */
+                p_canfd_reg->CFDCDTTCT &= ~(reg_pos); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+
+                /* Wait to bit status register CFDCDTTSTS was cleared to disable transfer DMA */
+                FSP_HARDWARE_REGISTER_WAIT((p_canfd_reg->CFDCDTTSTS & reg_pos), 0U);
+            }
+        }
+    }
+}
+
+/*******************************************************************************************************************//**
  * Close RX FIFO Transfer
  *
  * @param[in]  p_transfer_cfg               Pointer to CANFD transfer configuration
+ * @param[in]  unit                         CANFD unit owning the RX FIFOs
  *
  * @retval FSP_SUCCESS                      Successful close transfer module.
  * @retval FSP_ERR_ASSERTION                An input parameter is invalid.
  * @retval FSP_ERR_NOT_OPEN                 The transfer has not been opened.
  **********************************************************************************************************************/
-static fsp_err_t r_canfd_transfer_rx_fifo_close (canfd_transfer_cfg_t const * p_transfer_cfg)
+static fsp_err_t r_canfd_transfer_rx_fifo_close (canfd_transfer_cfg_t const * p_transfer_cfg, uint8_t unit)
 {
-    fsp_err_t err = FSP_SUCCESS;
+    fsp_err_t err     = FSP_SUCCESS;
+    uint8_t   ctx_idx = 0;
 
     for (uint8_t rx_fifo_idx = 0; rx_fifo_idx < BSP_FEATURE_CANFD_NUM_RXFIFO; rx_fifo_idx++)
     {
         if (NULL != p_transfer_cfg[rx_fifo_idx].p_transfer)
         {
             err = p_transfer_cfg[rx_fifo_idx].p_transfer->p_api->close(p_transfer_cfg[rx_fifo_idx].p_transfer->p_ctrl);
-            FSP_ERROR_RETURN(FSP_SUCCESS == err, err); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+            FSP_ERROR_RETURN(FSP_SUCCESS == err, err);                              /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
-            canfd_transfer_context[rx_fifo_idx].p_ctrl         = (canfd_instance_ctrl_t *) NULL;
-            canfd_transfer_context[rx_fifo_idx].p_transfer_cfg = (canfd_transfer_cfg_t *) NULL;
+            ctx_idx = (uint8_t) CANFD_SET_INDEX_RX_FIFO_CONTEXT(unit, rx_fifo_idx); /* PRQA S 3469 # Advisory D-4.9 */
+
+            canfd_transfer_context[ctx_idx].p_ctrl         = (canfd_instance_ctrl_t *) NULL;
+            canfd_transfer_context[ctx_idx].p_transfer_cfg = (canfd_transfer_cfg_t *) NULL;
         }
     }
 
@@ -4264,49 +4427,32 @@ static fsp_err_t r_canfd_transfer_rx_fifo_close (canfd_transfer_cfg_t const * p_
  *
  * @param[in]  pp_transfer_cfg              Pointer to Array CANFD transfer configuration
  * @param[in]  p_canfd_reg                  Base address of the CANFD register block
- * @param[in]  channel_index                CANFD channel index
+ * @param[in]  channel_index                CANFD channel index within the unit
+ * @param[in]  p_ctrl                       Pointer to CANFD control block
  *
  * @retval FSP_SUCCESS                      Successful close transfer module.
  * @retval FSP_ERR_ASSERTION                An input parameter is invalid.
  * @retval FSP_ERR_NOT_OPEN                 The transfer has not been opened.
  **********************************************************************************************************************/
-static fsp_err_t r_canfd_transfer_channel_close (canfd_transfer_cfg_t  ** pp_transfer_cfg, /* PRQA S 3673 # Advisory R-8.13 */
-                                                 volatile R_CANFD0_Type * p_canfd_reg,
-                                                 uint8_t                  channel_index)
+static fsp_err_t r_canfd_transfer_channel_close (canfd_transfer_cfg_t       ** pp_transfer_cfg, /* PRQA S 3673 # Advisory R-8.13 */
+                                                 canfd_instance_ctrl_t const * p_ctrl)
 {
-    fsp_err_t err = FSP_SUCCESS;
+    fsp_err_t err     = FSP_SUCCESS;
+    uint8_t   ctx_idx = 0;
 
     for (uint8_t ch_cfg_idx = 0; ch_cfg_idx < (CANFD_CHANNEL_MAX_TRANSFER_CFG - 1U); ch_cfg_idx++)
     {
         if ((NULL != pp_transfer_cfg) && (NULL != pp_transfer_cfg[ch_cfg_idx]) &&
             (NULL != pp_transfer_cfg[ch_cfg_idx]->p_transfer))
         {
-            if (CANFD_TRANSFER_BUFFER_COMMON_FIFO_0 == pp_transfer_cfg[ch_cfg_idx]->type)
-            {
-                /* Common FIFO mode RX */
-                p_canfd_reg->CFDCDTCT &= /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                         ~((uint32_t) 1U <<
-                                           ((uint32_t) pp_transfer_cfg[ch_cfg_idx]->type + channel_index));
-            }
-            else
-            {
-                /* Common FIFO mode TX and TXQ0/3 */
-                p_canfd_reg->CFDCDTTCT &= /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                          ~((uint32_t) 1U <<
-                                            ((((uint32_t) pp_transfer_cfg[ch_cfg_idx]->type -
-                                               (uint32_t) CANFD_TRANSFER_BUFFER_TXQ_0) *
-                                              8U) +
-                                             channel_index));
-            }
-
             err =
                 pp_transfer_cfg[ch_cfg_idx]->p_transfer->p_api->close(pp_transfer_cfg[ch_cfg_idx]->p_transfer->p_ctrl);
-            FSP_ERROR_RETURN(FSP_SUCCESS == err, err); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+            FSP_ERROR_RETURN(FSP_SUCCESS == err, err);                                       /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
-            canfd_transfer_context[ch_cfg_idx +
-                                   BSP_FEATURE_CANFD_NUM_RXFIFO].p_ctrl = (canfd_instance_ctrl_t *) NULL;
-            canfd_transfer_context[ch_cfg_idx + BSP_FEATURE_CANFD_NUM_RXFIFO].p_transfer_cfg =
-                (canfd_transfer_cfg_t *) NULL;
+            ctx_idx = (uint8_t) CANFD_SET_INDEX_CONTEXT(p_ctrl->p_cfg->channel, ch_cfg_idx); /* PRQA S 3469 # Advisory D-4.9 */
+
+            canfd_transfer_context[ctx_idx].p_ctrl         = (canfd_instance_ctrl_t *) NULL;
+            canfd_transfer_context[ctx_idx].p_transfer_cfg = (canfd_transfer_cfg_t *) NULL;
         }
     }
 
@@ -4319,7 +4465,7 @@ static fsp_err_t r_canfd_transfer_channel_close (canfd_transfer_cfg_t  ** pp_tra
  * @param[in]  p_frame                      Pointer to CAN frame to read
  * @param[in]  p_transfer_cfg               Pointer to CANFD transfer configuration
  *
- * @retval FSP_SUCCESS                      Successful close transfer module.
+ * @retval FSP_SUCCESS                      Read successfully.
  * @retval FSP_ERR_BUFFER_EMPTY             Buffer empty.
  **********************************************************************************************************************/
 static inline fsp_err_t r_canfd_fifo_transfer_read (can_frame_t * const p_frame, canfd_transfer_cfg_t * p_transfer_cfg)
@@ -5430,7 +5576,7 @@ BSP_INTERRUPT_ATTRIBUTE void canfd_vm_err_isr (void) /* PRQA S 1503 # DP_MSR_R-2
             r_canfd_handle_txqueue_ffi_error(p_ctrl, &args);
         }
 
-        /* Transmit Histroy List Entry Lost*/
+        /* Transmit History List Entry Lost*/
         if (0U != (cfdvmists & R_CANFD0_CFDVMISTS_THLELT_Msk))
         {
             p_canfd_reg->CFDTHLSTS[channel_index] = ~R_CANFD0_CFDTHLSTS_THLELT_Msk; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */

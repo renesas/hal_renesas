@@ -212,7 +212,7 @@ fsp_err_t R_TAUD_Stop (timer_ctrl_t * const p_ctrl)                             
              (TAUD_FUNCTION_ONE_PHASE_PWM_OUTPUT == p_extend->taud_function))
     {
         /* Stop counter operation for the current channel. */
-        p_instance_ctrl->p_reg->TAUDnTT = (1U << p_instance_ctrl->p_cfg->channel); /* PRQA S 0662, 4491 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.6_UC1 */
+        p_instance_ctrl->p_reg->TAUDnTT = (uint16_t) (1U << p_instance_ctrl->p_cfg->channel); /* PRQA S 0662, 4491 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.6_UC1 */
 
         if (TAUD_OUTPUT_ENABLE == p_extend->output_enable)
         {
@@ -291,7 +291,7 @@ fsp_err_t R_TAUD_Start (timer_ctrl_t * const p_ctrl)                            
         }
 
         /* Start counter operation for the current channel. */
-        p_instance_ctrl->p_reg->TAUDnTS = (1U << (p_instance_ctrl->p_cfg->channel));                /* PRQA S 0662, 4491 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.6_UC1 */
+        p_instance_ctrl->p_reg->TAUDnTS = (uint16_t) (1U << (p_instance_ctrl->p_cfg->channel));     /* PRQA S 0662, 4491 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.6_UC1 */
     }
     else
     {
@@ -367,16 +367,15 @@ fsp_err_t R_TAUD_Reset (timer_ctrl_t * const p_ctrl)                            
              (TAUD_FUNCTION_ONE_PHASE_PWM_OUTPUT == p_extend->taud_function))
     {
         channel_in_use =
-            (bool) (p_instance_ctrl->p_reg->TAUDnTE & (1U << p_instance_ctrl->p_cfg->channel) >> /* PRQA S 0662, 1891, 3397, 4340, 4394 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.7_UC1, Advisory R-12.1, Advisory R-10.5, DP_MSR_R-10.8_UC1 */
-                    p_instance_ctrl->p_cfg->channel);
+            (bool) (p_instance_ctrl->p_reg->TAUDnTE & (1U << p_instance_ctrl->p_cfg->channel)); /* PRQA S 0662, 1891, 4340, 4394 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.7_UC1, Advisory R-10.5, DP_MSR_R-10.8_UC1 */
 
         if (true == channel_in_use)
         {
             /* Stop counter operation for the current channel. */
-            p_instance_ctrl->p_reg->TAUDnTT = (1U << p_instance_ctrl->p_cfg->channel); /* PRQA S 0662, 4491 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.6_UC1 */
+            p_instance_ctrl->p_reg->TAUDnTT = (uint16_t) (1U << p_instance_ctrl->p_cfg->channel); /* PRQA S 0662, 4491 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.6_UC1 */
 
             /* Restart counter operation for the current channel. */
-            p_instance_ctrl->p_reg->TAUDnTS = (1U << p_instance_ctrl->p_cfg->channel); /* PRQA S 0662, 4491 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.6_UC1 */
+            p_instance_ctrl->p_reg->TAUDnTS = (uint16_t) (1U << p_instance_ctrl->p_cfg->channel); /* PRQA S 0662, 4491 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.6_UC1 */
         }
     }
     else
@@ -1008,7 +1007,6 @@ fsp_err_t R_TAUD_DutyCycleSet (timer_ctrl_t * const p_ctrl, uint32_t const duty_
  *         Input Signal Width Judgment Function,
  *         Delay Pulse Output Function,
  *         Triangle PWM Output Function (Master Channel),
- *         Triangle PWM Output Function with Dead Time (Master Channel),
  *         Complementary Modulation Output Function (Master Channel, Slave Channel 1),
  *         A/D Conversion Trigger Output Function Type 2 (Master Channel),
  *         Offset Trigger Output Function (Master Channel),
@@ -1092,7 +1090,6 @@ fsp_err_t R_TAUD_InfoGet (timer_ctrl_t * const p_ctrl, timer_info_t * const p_in
         count_direction = TIMER_DIRECTION_DOWN;
     }
     else if (((TAUD_FUNCTION_TRIANGLE_PWM_OUTPUT == p_extend->taud_function) ||
-              (TAUD_FUNCTION_TRIANGLE_PWM_OUTPUT_DEADTIME == p_extend->taud_function) ||
               (TAUD_FUNCTION_COMPLEMENTARY_MODULATION_OUTPUT == p_extend->taud_function) ||
               (TAUD_FUNCTION_AD_CONVERSION_TRIGGER_TYPE_2 == p_extend->taud_function) ||
               (TAUD_FUNCTION_NON_COMPLEMENTARY_MODULATION_OUTPUT_FUNCTION_TYPE_2 == p_extend->taud_function)) &&
@@ -1504,29 +1501,30 @@ fsp_err_t R_TAUD_InputEdgeSet (timer_ctrl_t * const p_ctrl, taud_input_edge_t co
  * @retval FSP_ERR_UNSUPPORTED           The function is not supported for feature.
  * @retval FSP_ERR_INVALID_ARGUMENT      The real-time output level is not valid.
  **********************************************************************************************************************/
-fsp_err_t R_TAUD_OutputLevelSet (timer_ctrl_t * const                p_ctrl,                                     /* PRQA S 1503, 3673 # DP_MSR_R-2.1_UC1, Advisory R-8.13 */
+fsp_err_t R_TAUD_OutputLevelSet (timer_ctrl_t * const                p_ctrl,                                /* PRQA S 1503, 3673 # DP_MSR_R-2.1_UC1, Advisory R-8.13 */
                                  taud_real_time_output_level_t const real_time_output_level)
 {
-    taud_instance_ctrl_t * p_instance_ctrl = (taud_instance_ctrl_t *) p_ctrl;                                    /* PRQA S 0316, 3678 # Advisory R-11.5, Advisory R-8.13 */
+    taud_instance_ctrl_t * p_instance_ctrl = (taud_instance_ctrl_t *) p_ctrl;                               /* PRQA S 0316, 3678 # Advisory R-11.5, Advisory R-8.13 */
 
 #if TAUD_CFG_PARAM_CHECKING_ENABLE
-    FSP_ASSERT(NULL != p_instance_ctrl);                                                                         /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
-    FSP_ASSERT(NULL != p_instance_ctrl->p_cfg);                                                                  /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
-    FSP_ASSERT(NULL != p_instance_ctrl->p_cfg->p_extend);                                                        /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
-    FSP_ERROR_RETURN(TAUD_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);                                      /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+    FSP_ASSERT(NULL != p_instance_ctrl);                                                                    /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+    FSP_ASSERT(NULL != p_instance_ctrl->p_cfg);                                                             /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+    FSP_ASSERT(NULL != p_instance_ctrl->p_cfg->p_extend);                                                   /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+    FSP_ERROR_RETURN(TAUD_OPEN == p_instance_ctrl->open, FSP_ERR_NOT_OPEN);                                 /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
-    taud_extended_cfg_t * p_extend = (taud_extended_cfg_t *) p_instance_ctrl->p_cfg->p_extend;                   /* PRQA S 0311, 0316, 3678 # DP_MSR_R-11.8_UC1, Advisory R-11.5, Advisory R-8.13 */
+    taud_extended_cfg_t * p_extend = (taud_extended_cfg_t *) p_instance_ctrl->p_cfg->p_extend;              /* PRQA S 0311, 0316, 3678 # DP_MSR_R-11.8_UC1, Advisory R-11.5, Advisory R-8.13 */
 
     /* This TME register setting is valid when TRE register is set to 1. */
-    FSP_ERROR_RETURN(TAUD_REAL_TIME_OUTPUT_ENABLE == p_extend->real_time_output, FSP_ERR_UNSUPPORTED);           /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
-    FSP_ERROR_RETURN(TAUD_REAL_TIME_OUTPUT_LEVEL_HIGH >= real_time_output_level, FSP_ERR_INVALID_ARGUMENT);      /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+    FSP_ERROR_RETURN(TAUD_REAL_TIME_OUTPUT_ENABLE == p_extend->real_time_output, FSP_ERR_UNSUPPORTED);      /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+    FSP_ERROR_RETURN(TAUD_REAL_TIME_OUTPUT_LEVEL_HIGH >= real_time_output_level, FSP_ERR_INVALID_ARGUMENT); /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 #endif
 
     /* Sets a value which is output to TAUDnTTOUTm. */
-    p_instance_ctrl->p_reg->TAUDnTRO =                                                                           /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                       (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTRO &                           /* PRQA S 0662, 1891 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.7_UC1 */
-                                                    ~(1U << p_instance_ctrl->p_cfg->channel)) |                  /* PRQA S 1821, 4532 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.1_UC1 */
-                                                   (real_time_output_level << p_instance_ctrl->p_cfg->channel)); /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+    p_instance_ctrl->p_reg->TAUDnTRO =                                                                      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                       (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTRO &                      /* PRQA S 0662, 1891 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.7_UC1 */
+                                                    ~(1U << p_instance_ctrl->p_cfg->channel)) |             /* PRQA S 1821, 4532 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.1_UC1 */
+                                                   ((uint32_t) real_time_output_level <<
+                                                    p_instance_ctrl->p_cfg->channel));                      /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
 
     return FSP_SUCCESS;
 }
@@ -1558,16 +1556,16 @@ fsp_err_t R_TAUD_ModulationSet (timer_ctrl_t * const p_ctrl, taud_modulation_t c
     /* This TME register setting is valid when TOE, TRE registers are set to 1. */
     FSP_ERROR_RETURN((TAUD_OUTPUT_ENABLE == p_extend->output_enable) &&
                      (TAUD_REAL_TIME_OUTPUT_ENABLE == p_extend->real_time_output),
-                     FSP_ERR_UNSUPPORTED);                                                           /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+                     FSP_ERR_UNSUPPORTED);                                                                      /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
-    FSP_ERROR_RETURN(TAUD_MODULATION_ENABLE >= modulation, FSP_ERR_INVALID_ARGUMENT);                /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+    FSP_ERROR_RETURN(TAUD_MODULATION_ENABLE >= modulation, FSP_ERR_INVALID_ARGUMENT);                           /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 #endif
 
     /* Enables/disables the modulation output. */
-    p_instance_ctrl->p_reg->TAUDnTME =                                                               /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                       (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTME &               /* PRQA S 0662, 1891 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.7_UC1 */
-                                                    ~(1U << p_instance_ctrl->p_cfg->channel)) |      /* PRQA S 1821, 4532 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.1_UC1 */
-                                                   (modulation << p_instance_ctrl->p_cfg->channel)); /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+    p_instance_ctrl->p_reg->TAUDnTME =                                                                          /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                       (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTME &                          /* PRQA S 0662, 1891 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.7_UC1 */
+                                                    ~(1U << p_instance_ctrl->p_cfg->channel)) |                 /* PRQA S 1821, 4532 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.1_UC1 */
+                                                   ((uint32_t) modulation << p_instance_ctrl->p_cfg->channel)); /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
 
     return FSP_SUCCESS;
 }
@@ -1601,16 +1599,16 @@ fsp_err_t R_TAUD_DeadTimeOutputLevelSet (timer_ctrl_t * const p_ctrl, taud_add_d
                      (TAUD_OUTPUT_MODE_SYNCHRONOUS == p_extend->output_mode) &&
                      (TAUD_OUTPUT_OPERATING_MODE_2 == p_extend->output_operating) &&
                      (TAUD_DEADTIME_OPERATION_ENABLED == p_extend->deadtime_operation),
-                     FSP_ERR_UNSUPPORTED);                                                                   /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+                     FSP_ERR_UNSUPPORTED);                                                                              /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 
-    FSP_ERROR_RETURN(TAUD_ADD_DEADTIME_REVERSE_PHASE >= add_deadtime_phase, FSP_ERR_INVALID_ARGUMENT);       /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
+    FSP_ERROR_RETURN(TAUD_ADD_DEADTIME_REVERSE_PHASE >= add_deadtime_phase, FSP_ERR_INVALID_ARGUMENT);                  /* PRQA S 3432 # DP_MSR_R-20.7_UC1 */
 #endif
 
     /* Select the phase in which dead time is added (normal/reverse phase). */
-    p_instance_ctrl->p_reg->TAUDnTDL =                                                                       /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                       (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTDL &                       /* PRQA S 0662, 1891 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.7_UC1 */
-                                                    ~(1U << p_instance_ctrl->p_cfg->channel)) |              /* PRQA S 1821, 4532 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.1_UC1 */
-                                                   (add_deadtime_phase << p_instance_ctrl->p_cfg->channel)); /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+    p_instance_ctrl->p_reg->TAUDnTDL =                                                                                  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                       (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTDL &                                  /* PRQA S 0662, 1891 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.7_UC1 */
+                                                    ~(1U << p_instance_ctrl->p_cfg->channel)) |                         /* PRQA S 1821, 4532 # DP_MSR_R-10.4_UC1, DP_MSR_R-10.1_UC1 */
+                                                   ((uint32_t) add_deadtime_phase << p_instance_ctrl->p_cfg->channel)); /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
 
     return FSP_SUCCESS;
 }
@@ -1806,26 +1804,26 @@ static void r_taud_hardware_initialize (taud_instance_ctrl_t * const p_instance_
         /* Specifies Channel Output Mode. */
         if (TAUD_OUTPUT_MODE_INDEPENDENT == p_extend->output_mode)
         {
-            p_instance_ctrl->p_reg->TAUDnTOM &= (uint16_t) ~(1U << p_cfg->channel);         /* PRQA S 0662, 4391 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.8_UC1 */
+            p_instance_ctrl->p_reg->TAUDnTOM &= (uint16_t) ~(1U << p_cfg->channel);                    /* PRQA S 0662, 4391 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.8_UC1 */
         }
         else
         {
-            p_instance_ctrl->p_reg->TAUDnTOM |= (1U << p_cfg->channel);                     /* PRQA S 0662, 1891 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.7_UC1 */
+            p_instance_ctrl->p_reg->TAUDnTOM |= (1U << p_cfg->channel);                                /* PRQA S 0662, 1891 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.7_UC1 */
         }
 
         /* Specifies Channel Output Configuration. */
-        p_instance_ctrl->p_reg->TAUDnTOC |= (p_extend->output_operating << p_cfg->channel); /* PRQA S 0662, 1851, 4434, 4523, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.3_UC1, DP_MSR_R-10.1_UC1, DP_MSR_R-10.1_UC1 */
+        p_instance_ctrl->p_reg->TAUDnTOC |= ((uint32_t) p_extend->output_operating << p_cfg->channel); /* PRQA S 0662, 1851, 4434, 4523, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.3_UC1, DP_MSR_R-10.1_UC1, DP_MSR_R-10.1_UC1 */
 
         /* Specifies an output logic. */
         if (TAUD_OUTPUT_LOGIC_DISABLED != p_extend->output_logic)
         {
-            p_instance_ctrl->p_reg->TAUDnTOL |= (p_extend->output_logic << p_cfg->channel);                           /* PRQA S 0662, 1851, 4434, 4523, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.3_UC1, DP_MSR_R-10.1_UC1, DP_MSR_R-10.1_UC1 */
+            p_instance_ctrl->p_reg->TAUDnTOL |= ((uint32_t) p_extend->output_logic << p_cfg->channel);                /* PRQA S 0662, 1851, 4434, 4523, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.3_UC1, DP_MSR_R-10.1_UC1, DP_MSR_R-10.1_UC1 */
         }
 
         /* Clear target TDE bit then write target value. */
         p_instance_ctrl->p_reg->TAUDnTDE =                                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                                            (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTDE & ~(1U << p_cfg->channel)) | /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
-                                                       (p_extend->deadtime_operation << p_cfg->channel));             /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+                                                       ((uint32_t) p_extend->deadtime_operation << p_cfg->channel));  /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
 
         /* Specifies the timing to add dead time during dead time output. */
         if (p_extend->taud_function == TAUD_FUNCTION_ONE_PHASE_PWM_OUTPUT)
@@ -1837,39 +1835,39 @@ static void r_taud_hardware_initialize (taud_instance_ctrl_t * const p_instance_
         }
         else
         {
-            p_instance_ctrl->p_reg->TAUDnTDM &= (uint16_t) ~(1U << p_cfg->channel);                                   /* PRQA S 0662, 4391 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.8_UC1 */
+            p_instance_ctrl->p_reg->TAUDnTDM &= (uint16_t) ~(1U << p_cfg->channel);                                      /* PRQA S 0662, 4391 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.8_UC1 */
         }
 
         /* Clear target TDL bit then write target value. */
-        p_instance_ctrl->p_reg->TAUDnTDL =                                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                           (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTDL & ~(1U << p_cfg->channel)) | /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
-                                                       (p_extend->add_deadtime_phase << p_cfg->channel));             /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+        p_instance_ctrl->p_reg->TAUDnTDL =                                                                               /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                           (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTDL & ~(1U << p_cfg->channel)) |    /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
+                                                       ((uint32_t) p_extend->add_deadtime_phase << p_cfg->channel));     /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
 
         /* Specifies a channel on which the real-time output trigger for channel m is generated. */
-        p_instance_ctrl->p_reg->TAUDnTRE =                                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                           (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTRE & ~(1U << p_cfg->channel)) | /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
-                                                       (p_extend->real_time_output << p_cfg->channel));               /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+        p_instance_ctrl->p_reg->TAUDnTRE =                                                                               /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                           (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTRE & ~(1U << p_cfg->channel)) |    /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
+                                                       ((uint32_t) p_extend->real_time_output << p_cfg->channel));       /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
 
         /* Sets a value which is output to TAUDTTOUTm. */
-        p_instance_ctrl->p_reg->TAUDnTRO =                                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                           (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTRO & ~(1U << p_cfg->channel)) | /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
-                                                       (p_extend->real_time_output_level << p_cfg->channel));         /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+        p_instance_ctrl->p_reg->TAUDnTRO =                                                                               /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                           (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTRO & ~(1U << p_cfg->channel)) |    /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
+                                                       ((uint32_t) p_extend->real_time_output_level << p_cfg->channel)); /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
 
         /* Enables/disables modulation output for timer output and real-time output of channel m. */
-        p_instance_ctrl->p_reg->TAUDnTME =                                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                           (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTME & ~(1U << p_cfg->channel)) | /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
-                                                       (p_extend->modulation << p_cfg->channel));                     /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+        p_instance_ctrl->p_reg->TAUDnTME =                                                                               /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                           (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTME & ~(1U << p_cfg->channel)) |    /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
+                                                       ((uint32_t) p_extend->modulation << p_cfg->channel));             /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
     }
     else
     {
         /* Set enables/disables independent channel output mode. */
-        p_instance_ctrl->p_reg->TAUDnTOE &= (uint16_t) ~(1U << p_cfg->channel);                                   /* PRQA S 0662, 4391 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.8_UC1 */
+        p_instance_ctrl->p_reg->TAUDnTOE &= (uint16_t) ~(1U << p_cfg->channel);                                        /* PRQA S 0662, 4391 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.8_UC1 */
     }
 
     /* Specifies a channel on which the real-time output trigger for channel m is generated. */
-    p_instance_ctrl->p_reg->TAUDnTRC =                                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                       (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTRC & ~(1U << p_cfg->channel)) | /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
-                                                   (p_extend->real_time_output_trigger << p_cfg->channel));       /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+    p_instance_ctrl->p_reg->TAUDnTRC =                                                                                 /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                                       (uint16_t) ((p_instance_ctrl->p_reg->TAUDnTRC & ~(1U << p_cfg->channel)) |      /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
+                                                   ((uint32_t) p_extend->real_time_output_trigger << p_cfg->channel)); /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
 
     /* Set Simultaneous Rewrite registers. */
     if (TAUD_SIMULTANEOUS_REWRITE_ENABLE == p_extend->simultaneous_rewrite)
@@ -1880,12 +1878,14 @@ static void r_taud_hardware_initialize (taud_instance_ctrl_t * const p_instance_
         /* Set a channel that controls a simultaneous rewrite trigger. */
         p_instance_ctrl->p_reg->TAUDnRDS =                                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                                            (uint16_t) ((p_instance_ctrl->p_reg->TAUDnRDS & ~(1U << p_cfg->channel)) | /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
-                                                       (p_extend->simultaneous_rewrite_channel << p_cfg->channel));   /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+                                                       ((uint32_t) p_extend->simultaneous_rewrite_channel <<
+                                                        p_cfg->channel));                                             /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
 
         /* Set the timing for generating a simultaneous rewrite control signal. */
         p_instance_ctrl->p_reg->TAUDnRDM =                                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
                                            (uint16_t) ((p_instance_ctrl->p_reg->TAUDnRDM & ~(1U << p_cfg->channel)) | /* PRQA S 0662, 1821, 1891, 4532 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.4_UC1, DP_MSR_R-10.7_UC1, DP_MSR_R-10.1_UC1 */
-                                                       (p_extend->simultaneous_rewrite_trigger << p_cfg->channel));   /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
+                                                       ((uint32_t) p_extend->simultaneous_rewrite_trigger <<
+                                                        p_cfg->channel));                                             /* PRQA S 4523 # DP_MSR_R-10.1_UC1 */
 
         /* Specifies whether the channel generates a simultaneous rewrite trigger signal or not. */
         if ((TAUD_FUNCTION_SIMULTANEOUS_REWRITE_TRIGGER_GENERATION_TYPE_1 == p_extend->taud_function) ||
@@ -1992,7 +1992,7 @@ static uint32_t r_taud_clock_frequency_get (taud_instance_ctrl_t * const p_insta
     }
 
     /* Get the TAUD clock source. */
-    uint32_t pclk_freq_hz = TAUD_CFG_CLOCK;
+    uint32_t pclk_freq_hz = R_FSP_SystemClockHzGet(BSP_FEATURE_TAUD_CLOCK_SOURCE);
 
     if (TAUD_CLOCK_CK3 == p_extend->operation_clk)
     {

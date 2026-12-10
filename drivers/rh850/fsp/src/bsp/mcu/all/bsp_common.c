@@ -20,7 +20,7 @@
  #define WEAK_INIT_ATTRIBUTE
  #pragma weak fsp_error_log                            = fsp_error_log_internal
  #pragma weak bsp_init                                 = bsp_init_internal
-#elif defined(__GNUC__) || defined(__ghs__)
+#elif defined(__ghs__) || (defined(__HIGHTEC__) && defined(__clang__))
  #define WEAK_ERROR_ATTRIBUTE    __attribute__((weak, alias("fsp_error_log_internal")))
  #define WEAK_INIT_ATTRIBUTE     __attribute__((weak, alias("bsp_init_internal")))
 #endif
@@ -41,14 +41,14 @@
 
 void bsp_init(void * p_args) WEAK_INIT_ATTRIBUTE;                                        /* PRQA S 2071, 3449, 3451 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-8.5_UC1, DP_MSR_R-8.5_UC1 */
 
-#if defined(__GNUC__) || defined(__ICCRH850__) || defined(__ghs__)
+#if defined(__ICCRH850__) || defined(__ghs__) || (defined(__HIGHTEC__) && defined(__clang__))
 void bsp_init_internal(void * p_args);                                                   /// Default initialization function
 
 #endif
 
 void fsp_error_log(fsp_err_t err, const char * file, int32_t line) WEAK_ERROR_ATTRIBUTE; /* PRQA S 2071, 3449, 3451 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-8.5_UC1, DP_MSR_R-8.5_UC1 */
 
-#if defined(__GNUC__) || defined(__ICCRH850__) || defined(__ghs__)
+#if defined(__ICCRH850__) || defined(__ghs__) || (defined(__HIGHTEC__) && defined(__clang__))
 void fsp_error_log_internal(fsp_err_t err, const char * file, int32_t line);             /// Default error logger function
 
 #endif
@@ -123,7 +123,7 @@ fsp_err_t R_FSP_VersionGet (fsp_pack_version_t * const p_version) /* PRQA S 1503
  * @param[in]  file    The file name in which the error code was encountered.
  * @param[in]  line    The line number at which the error code was encountered.
  **********************************************************************************************************************/
-#if defined(__GNUC__) || defined(__ICCRH850__) || defined(__ghs__)
+#if defined(__ICCRH850__) || defined(__ghs__) || (defined(__HIGHTEC__) && defined(__clang__))
 void fsp_error_log_internal (fsp_err_t err, const char * file, int32_t line)
 {
     FSP_PARAMETER_NOT_USED(err);
@@ -136,7 +136,7 @@ void fsp_error_log_internal (fsp_err_t err, const char * file, int32_t line)
 /*******************************************************************************************************************//**
  * This function is used when the application does not provide bsp_init().
  **********************************************************************************************************************/
-#if defined(__GNUC__) || defined(__ICCRH850__) || defined(__ghs__)
+#if defined(__ICCRH850__) || defined(__ghs__) || (defined(__HIGHTEC__) && defined(__clang__))
 void bsp_init_internal (void * p_args)
 {
     /* Do nothing. */

@@ -163,10 +163,11 @@ loop_label:
     loop r6, loop_label
 }
 
-#elif defined(__ghs__) || defined(__GNUC__) || defined(__ICCRH850__)
+#elif defined(__ghs__) || defined(__ICCRH850__) || (defined(__HIGHTEC__) && defined(__clang__))
 
 static void bsp_prv_software_delay_loop (volatile uint32_t loop_cnt)
 {
+ #if defined(__ICCRH850__)
     __asm__ volatile (
         "loop_label:             \n"
         "    nop                 \n"
@@ -176,6 +177,17 @@ static void bsp_prv_software_delay_loop (volatile uint32_t loop_cnt)
          :
          : "memory"
     );
+ #elif defined(__ghs__) || (defined(__HIGHTEC__) && defined(__clang__))
+    __asm__ volatile (
+        "loop_label%=:              \n"
+        "    nop                    \n"
+        "    nop                    \n"
+        "loop %0, loop_label%=        "
+         : "+r" (loop_cnt)
+         :
+         : "memory"
+    );
+ #endif
 }
 
 #endif

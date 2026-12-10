@@ -125,9 +125,6 @@
 /* Override for MOTOR_CURRENT */
 #define BSP_OVERRIDE_MOTOR_CURRENT_OUTPUT_T      /* PRQA S 1534 # Advisory R-2.5 */
 
-/* Override for MOTOR_DRIVER */
-#define BSP_OVERRIDE_MOTOR_DRIVER_INCLUDE        /* PRQA S 1534 # Advisory R-2.5 */
-
 /* Override for MOTOR */
 #define BSP_OVERRIDE_MOTOR_ERROR_T               /* PRQA S 1534 # Advisory R-2.5 */
 

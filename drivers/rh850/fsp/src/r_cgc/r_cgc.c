@@ -425,7 +425,7 @@ fsp_err_t R_CGC_ClocksCfg (cgc_ctrl_t * const p_ctrl, cgc_clocks_cfg_t const * c
  * @retval FSP_ERR_CGC_INVALID_CLOCK_SOURCE Invalid clock source.
  * @retval FSP_ERR_CGC_CLOCK_IN_USE         The clock source has been active.
  **********************************************************************************************************************/
-fsp_err_t R_CGC_ClockStart (cgc_ctrl_t * const p_ctrl, cgc_clock_t clock_source, cgc_pll_cfg_t const * const p_pll_cfg) /* PRQA S 3206, 1505 # Advisory R-2.7, Advisory R-8.7 */
+fsp_err_t R_CGC_ClockStart (cgc_ctrl_t * const p_ctrl, cgc_clock_t clock_source, cgc_pll_cfg_t const * const p_pll_cfg) /* PRQA S 1505 # Advisory R-8.7 */
 {
     cgc_instance_ctrl_t * p_instance_ctrl = (cgc_instance_ctrl_t *) p_ctrl;                                             /* PRQA S 0316 # Advisory R-11.5 */
     fsp_err_t             err             = FSP_SUCCESS;
@@ -443,10 +443,10 @@ fsp_err_t R_CGC_ClockStart (cgc_ctrl_t * const p_ctrl, cgc_clock_t clock_source,
  #else
     FSP_ERROR_RETURN(((CGC_CLOCK_HOCO != clock_source) && (CGC_CLOCK_LOCO != clock_source)), FSP_ERR_CGC_CLOCK_IN_USE);
  #endif
-#else
-    FSP_PARAMETER_NOT_USED(p_instance_ctrl);
-    FSP_PARAMETER_NOT_USED(p_pll_cfg);
 #endif                                 /* CGC_CFG_PARAM_CHECKING_ENABLE */
+
+    /* The PLL configuration is not used by this implementation. */
+    FSP_PARAMETER_NOT_USED(p_pll_cfg);
 
     cgc_peripheral_clock_backup_t * p_cgc_peripheral_clock = p_instance_ctrl->cgc_peripheral_clocks;
     err = r_cgc_clock_change(clock_source, CGC_CLOCK_CHANGE_START, p_cgc_peripheral_clock);
@@ -485,8 +485,6 @@ fsp_err_t R_CGC_ClockStop (cgc_ctrl_t * const p_ctrl, cgc_clock_t clock_source) 
  #else
     FSP_ERROR_RETURN(((CGC_CLOCK_HOCO != clock_source) && (CGC_CLOCK_LOCO != clock_source)), FSP_ERR_CGC_CLOCK_IN_USE);
  #endif
-#else
-    FSP_PARAMETER_NOT_USED(p_instance_ctrl);
 #endif                                 /* CGC_CFG_PARAM_CHECKING_ENABLE */
 
     cgc_peripheral_clock_backup_t * p_cgc_peripheral_clock = p_instance_ctrl->cgc_peripheral_clocks;
@@ -1392,13 +1390,15 @@ static fsp_err_t r_cgc_clock_change (cgc_clock_t                     clock_sourc
  * @param[in]  p_system_clock          Pointer to system clock information
  * @param[in]  clock_hz                Clock Frequency
  **********************************************************************************************************************/
-static void r_cgc_gear_down (cgc_sys_clock_info_t * p_system_clock, uint32_t clock_hz) /* PRQA S 3673, 3206 # Advisory R-8.13, Advisory R-2.7 */
+static void r_cgc_gear_down (cgc_sys_clock_info_t * p_system_clock, uint32_t clock_hz) /* PRQA S 3673 # Advisory R-8.13 */
 {
     /* Ensure the clock switching sequence executes atomically*/
     FSP_CRITICAL_SECTION_DEFINE;
     FSP_CRITICAL_SECTION_ENTER;
 
 #if (1U == BSP_FEATURE_CGC_NUM_OF_GEAR_SHIFT_REPETITION_CASE)
+    FSP_PARAMETER_NOT_USED(clock_hz);
+
     *p_system_clock->p_ckd_ctrl = CGC_CLOCK_DIVIDED_BY_2;
 
     /* Confirm that PLL dividers are synchronized */
@@ -1577,13 +1577,14 @@ static void r_cgc_gear_down (cgc_sys_clock_info_t * p_system_clock, uint32_t clo
  * @param[in]  p_system_clock          Pointer to system clock information
  * @param[in]  clock_hz                Clock Frequency
  **********************************************************************************************************************/
-static void r_cgc_gear_up (cgc_sys_clock_info_t * p_system_clock, uint32_t clock_hz) /* PRQA S 3673, 3206 # Advisory R-8.13, Advisory R-2.7 */
+static void r_cgc_gear_up (cgc_sys_clock_info_t * p_system_clock, uint32_t clock_hz) /* PRQA S 3673 # Advisory R-8.13 */
 {
     /* Ensure the clock switching sequence executes atomically*/
     FSP_CRITICAL_SECTION_DEFINE;
     FSP_CRITICAL_SECTION_ENTER;
 
 #if (1U == BSP_FEATURE_CGC_NUM_OF_GEAR_SHIFT_REPETITION_CASE)
+    FSP_PARAMETER_NOT_USED(clock_hz);
 
     /* Division ratio of clock source PLL are changed from 1/1 to 1/2 */
     *p_system_clock->p_ckd_ctrl = CGC_CLOCK_DIVIDED_BY_2;

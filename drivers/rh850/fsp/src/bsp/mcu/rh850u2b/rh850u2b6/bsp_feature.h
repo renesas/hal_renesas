@@ -30,6 +30,8 @@
  * Macro definitions
  **********************************************************************************************************************/
 
+#define BSP_FEATURE_HEADER_FILE                                               "r7f7025x.h"                                                                  ///< Device register header included by renesas.h
+
 /** Barrier Synchronization */
 /** PE mask bit that is used in R_BSP_PESyncEnable */
 #define BSP_BARRIER_SYNC_CPU0                                                 (1U << 0U) /* PRQA S 1534 # Advisory R-2.5 */                                 ///< PE mask bit for CPU0 in R_BSP_PESyncEnable
@@ -126,6 +128,9 @@
 
 /** LTSC */
 #define BSP_FEATURE_LTSC_CLOCK_SOURCE                                         (FSP_PRIV_CLOCK_CLKC_HSB) /* PRQA S 1534 # Advisory R-2.5 */                  ///< LTSC uses CLKC_HSB clock as the clock source.
+
+/** TAUD */
+#define BSP_FEATURE_TAUD_CLOCK_SOURCE                                         (FSP_PRIV_CLOCK_CLKC_HSB)                                                     ///< TAUD uses CLKC_HSB clock as the clock source.
 
 /** ADC */
 #define BSP_FEATURE_ADC_VALID_UNIT_MASK                                       (3U) /* PRQA S 1534 # Advisory R-2.5 */                                       ///< ADC valid unit bitmask (unit 0 and 1)

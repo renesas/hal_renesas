@@ -258,7 +258,7 @@ fsp_err_t R_TAPA_StopTrigger (tapa_ctrl_t * const p_ctrl)
  *
  * TAPAnFLG is read once as a 16-bit value. TAPAnHOF1 and TAPAnHOF2 availability depends on the selected TAPA unit:
  *
- * - U2Bx/U2BxE: HOF1 and HOF2 are available for units 0 to 2.
+ * - U2Bx: HOF1 and HOF2 are available for units 0 to 2.
  * - U2Ax/U2Cx:  HOF1 and HOF2 are available for units 0 to 1.
  *
  * @param[in]  p_ctrl                 Pointer to the TAPA control block.

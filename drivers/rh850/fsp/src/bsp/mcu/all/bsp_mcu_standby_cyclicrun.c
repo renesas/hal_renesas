@@ -65,15 +65,6 @@
  #define BSP_CYCLICRUN_DELAY_NS_PER_US         (1000U)        ///< Number of nanoseconds in one microsecond
  #define BSP_CYCLICRUN_DELAY_NS_PER_SECOND     (1000000000U)  ///< Number of nanoseconds in one second
 
-/** The number of cycles required per software delay loop in cyclic mode. */
- #define BSP_CYCLICRUN_DELAY_LOOP_CYCLES       (55U)
-
-/* Calculates the number of delay loops to pass to bsp_prv_software_delay_loop to achieve at least the requested cycle
- * count delay. This is 1 loop longer than optimal if cycles is a multiple of BSP_CYCLICRUN_DELAY_LOOP_CYCLES, but it ensures
- * the requested number of loops is at least 1 since bsp_prv_software_delay_loop cannot be called with a loop count
- * of 0. */
- #define BSP_CYCLICRUN_DELAY_LOOPS_CALCULATE(cycles)    (((cycles) / BSP_CYCLICRUN_DELAY_LOOP_CYCLES) + 1U) /* PRQA S 1534 # Advisory R-2.5 */
-
 /***********************************************************************************************************************
  * Error log
  **********************************************************************************************************************/
@@ -196,7 +187,7 @@ void R_BSP_CyclicRunSoftwareDelay (uint32_t delay, bsp_cyclicrun_delay_units_t u
 
     /* Calculate the number of cycles and loops required.*/
     uint32_t cycles_requested = total_ns / ns_per_cycle;
-    uint32_t loops_required   = cycles_requested / (uint32_t) BSP_CYCLICRUN_DELAY_LOOP_CYCLES;
+    uint32_t loops_required   = cycles_requested / (uint32_t) BSP_PRV_CYCLICRUN_DELAY_LOOP_CYCLES;
 
     /* Only delay if the supplied parameters constitute a delay. */
     if (loops_required > (uint32_t) 0U)
@@ -615,7 +606,8 @@ void R_BSP_CyclicRunPinToggle (bsp_io_port_pin_t pin) /* PRQA S 1503 # DP_MSR_R-
     if (NULL != R_BSP_CyclicRun_PORT_TYPE[port_type])
     {
         R_BSP_CyclicRun_PORT_TYPE[port_type]->PORT_CTR[port_group >>
-                                                       BSP_IO_PORT_GROUP_POS].PNOT = ((uint32_t) 1U << port_pin); /* PRQA S 0662, 4461 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.3_UC1 */
+                                                       BSP_IO_PORT_GROUP_POS].PNOT =
+            ((uint16_t) ((uint16_t) 1U << port_pin)); /* PRQA S 0662, 4461 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1, DP_MSR_R-10.3_UC1 */
     }
 }
 
@@ -933,7 +925,7 @@ void R_BSP_CyclicRunMPUInstructionCacheEnable (void) /* PRQA S 1503, 1712 # DP_M
         "ldsr r10, 24, 4                    \n"      /* Set value SR24, 4 ICCTRL */
         "synci                              \n"
     );
- #elif defined(__ghs__) || defined(__GNUC__) || defined(__ICCRH850__)
+ #elif defined(__ghs__) || defined(__ICCRH850__) || (defined(__HIGHTEC__) && defined(__clang__))
     __asm__ volatile (
         "mov 3, r10                         \n"
         "ldsr r10, 24, 4                    \n" /* Set value SR24, 4 ICCTRL */
@@ -956,7 +948,7 @@ void R_BSP_CyclicRunMPUInstructionCacheDisable (void) /* PRQA S 1503 # DP_MSR_R-
         "ldsr r10, 24, 4                    \n"       /* Set value SR24, 4 ICCTRL */
         "synci                              \n"
     );
- #elif defined(__ghs__) || defined(__GNUC__) || defined(__ICCRH850__)
+ #elif defined(__ghs__) || defined(__ICCRH850__) || (defined(__HIGHTEC__) && defined(__clang__))
     __asm__ volatile (
         "mov 0, r10                         \n"
         "ldsr r10, 24, 4                    \n" /* Set value SR24, 4 ICCTRL */
@@ -1050,10 +1042,12 @@ static void bsp_cyclicrun_software_delay_loop (uint64_t loop_cnt)
 }
 
 /********************************************************************************************************************
- * 1 cycle as CPUCLKD
- * LOOP cycle: 4 When the updated reg1 != 0 \ 2 When the updated reg1 = 0
- * NOP cycle: 1 to cover 2 cycles when reg1 of LOOP cycle == 0
- * Total cycle = (loop_cnt * 4)
+ * Software delay loop for Cyclic RUN. The loop body is the same for all compilers: nop, nop, loop.
+ * Total cycle = (loop_cnt * BSP_PRV_CYCLICRUN_DELAY_LOOP_CYCLES) CLK_CPU cycles.
+ * The code runs from CRUN RAM, so one loop takes much more than the core cycles of the instructions (nop: 1,
+ * loop: 4/2). BSP_PRV_CYCLICRUN_DELAY_LOOP_CYCLES is a measured value: bsp_cyclicrun_software_delay_test_case()
+ * (bsp_test_mcu_specific.c) measures a 1 s delay with the Time Stamp Counter and checks it against CLK_CPU.
+ * Re-measure it with that test when the loop body or the code location is changed.
  *
  * @param[in]   loop_cnt  The number of 'units' to delay.
  * @retval: void
@@ -1070,17 +1064,19 @@ loop_label_cyclic:
     loop r6, loop_label_cyclic
 }
 
- #elif defined(__ghs__) || defined(__GNUC__) || defined(__ICCRH850__)
+ #elif defined(__ghs__) || defined(__ICCRH850__) || (defined(__HIGHTEC__) && defined(__clang__))
 void bsp_cyclicrun_prv_software_delay_loop (volatile uint32_t loop_cnt)
 {
     __asm__ volatile (
+#if defined(__ghs__) || (defined(__HIGHTEC__) && defined(__clang__))
+         "loop_label%=:  \n"
          "nop            \n"
          "nop            \n"
-#if defined(__ghs__)
-         "loop_label%=: "
          "loop %0, loop_label%="
-#elif defined(__GNUC__) || defined(__ICCRH850__)
-         "loop %0, 0"
+#elif defined(__ICCRH850__)
+         "nop            \n"
+         "nop            \n"
+         "loop %0, 4"                  /* No unique label (%=) in IAR: backward displacement of 4 bytes to the first nop (2 x 2-byte nop) */
 #endif
          : "+r" (loop_cnt)
          :

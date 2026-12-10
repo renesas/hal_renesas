@@ -100,6 +100,7 @@ void ether_phy_target_ct25205_initialize (ether_phy_instance_ctrl_t * p_instance
     R_ETHER_PHY_Read(p_instance_ctrl, ETH_PHY_CT25205_REG_PLCAST, &reg_val);                              /* PLCAST, check PST -> 0x0000 */ /* PRQA S 3200 # DP_MSR_R-17.7_UC1 */
 
     /* Setup CT25205 */
+    count = 0;
     do
     {
         R_ETHER_PHY_Read(p_instance_ctrl, ETH_PHY_CT25205_REG_T1STXCST, &reg_val);                       /* T1STXCST, check TXCST status NORMAL */ /* PRQA S 3200 # DP_MSR_R-17.7_UC1 */
@@ -110,6 +111,7 @@ void ether_phy_target_ct25205_initialize (ether_phy_instance_ctrl_t * p_instance
 
     /* Set Normal Mode */
     R_ETHER_PHY_Write(p_instance_ctrl, ETH_PHY_CT25205_REG_T1STXCCTL, ETH_PHY_CT25205_T1STXCCTL_RESET);  /* T1STXCCTL: PHY RESET/NORMAL Request */ /* PRQA S 3200 # DP_MSR_R-17.7_UC1 */
+    count = 0;
     do
     {
         R_ETHER_PHY_Read(p_instance_ctrl, ETH_PHY_CT25205_REG_T1STXCST, &reg_val);                       /* T1STXCST, check TXCST status NORMAL */ /* PRQA S 3200 # DP_MSR_R-17.7_UC1 */
@@ -117,6 +119,7 @@ void ether_phy_target_ct25205_initialize (ether_phy_instance_ctrl_t * p_instance
     } while (((reg_val & ETH_PHY_CT25205_T1STXCST_FAIL) != 0x00) && (count <= ETH_PHY_CT25205_TIMEOUT)); /* PRQA S 1843 # DP_MSR_R-10.4_UC1 */
 
     R_ETHER_PHY_Write(p_instance_ctrl, ETH_PHY_CT25205_REG_PLCACTRL0, ETH_PHY_CT25205_PLCACTRL0_PLCA);   /* PLCACTRL0, set PLCA EN */ /* PRQA S 3200 # DP_MSR_R-17.7_UC1 */
+    count = 0;
     do
     {
         R_ETHER_PHY_Read(p_instance_ctrl, ETH_PHY_CT25205_REG_PLCACTRL0, &reg_val);                      /* PLCACTRL0, -> 0x8000 */ /* PRQA S 3200 # DP_MSR_R-17.7_UC1 */
@@ -124,6 +127,7 @@ void ether_phy_target_ct25205_initialize (ether_phy_instance_ctrl_t * p_instance
     } while (((reg_val & ETH_PHY_CT25205_PLCACTRL0_EN) != ETH_PHY_CT25205_PLCACTRL0_EN) &&               /* PRQA S 1843 # DP_MSR_R-10.4_UC1 */
              (count <= ETH_PHY_CT25205_TIMEOUT));
 
+    count = 0;
     do
     {
         /* Read the state register of the PHY(CT25205). */

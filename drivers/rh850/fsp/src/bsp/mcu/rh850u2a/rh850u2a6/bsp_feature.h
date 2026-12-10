@@ -34,6 +34,8 @@
 #define BSP_PACKAGE_PINS_BGA156                                   (156U)                                                                        ///< Package pin count: BGA156
 #define BSP_PACKAGE_PINS_QFP144                                   (144U)                                                                        ///< Package pin count: QFP144
 
+#define BSP_FEATURE_HEADER_FILE                                   "r7f7023x.h"                                                                  ///< Device register header included by renesas.h
+
 /** Barrier Synchronization */
 /** PE mask bit that is used in R_BSP_PESyncEnable */
 #define BSP_BARRIER_SYNC_CPU0                                     (1U << 0U) /* PRQA S 1534 # Advisory R-2.5 */                                 ///< PE mask bit for CPU0 in R_BSP_PESyncEnable
@@ -153,18 +155,22 @@
  #define BSP_FEATURE_CANFD_NUM_CHANNELS                           (7UL)                                                                         ///< Number of CAN FD channels (QFP144)
  #define BSP_FEATURE_CANFD_NUM_CHANNELS_UNIT0                     (6UL)                                                                         ///< Number of CAN FD Channels in Unit 0
  #define BSP_FEATURE_CANFD_NUM_CHANNELS_UNIT1                     (1UL)                                                                         ///< Number of CAN FD Channels in Unit 1
+ #define BSP_FEATURE_CANFD_VALID_CHANNEL_MASK                     (0x1D7UL)                                                                     ///< Valid CAN FD channel mask (QFP144: CH0-2, CH4, CH6-8)
 #elif (BSP_PACKAGE_PINS_BGA156 == BSP_PACKAGE_PINS)
  #define BSP_FEATURE_CANFD_NUM_CHANNELS                           (8UL)                                                                         ///< Number of CAN FD channels (BGA156)
  #define BSP_FEATURE_CANFD_NUM_CHANNELS_UNIT0                     (4UL)                                                                         ///< Number of CAN FD Channels in Unit 0
  #define BSP_FEATURE_CANFD_NUM_CHANNELS_UNIT1                     (4UL)                                                                         ///< Number of CAN FD Channels in Unit 1
+ #define BSP_FEATURE_CANFD_VALID_CHANNEL_MASK                     (0xF53UL)                                                                     ///< Valid CAN FD channel mask (BGA156: CH0-1, CH4, CH6, CH8-11)
 #elif (BSP_PACKAGE_PINS_QFP176 == BSP_PACKAGE_PINS)
  #define BSP_FEATURE_CANFD_NUM_CHANNELS                           (11UL)                                                                        ///< Number of CAN FD channels (QFP176)
  #define BSP_FEATURE_CANFD_NUM_CHANNELS_UNIT0                     (7UL)                                                                         ///< Number of CAN FD Channels in Unit 0
  #define BSP_FEATURE_CANFD_NUM_CHANNELS_UNIT1                     (4UL)                                                                         ///< Number of CAN FD Channels in Unit 1
+ #define BSP_FEATURE_CANFD_VALID_CHANNEL_MASK                     (0xFFBUL)                                                                     ///< Valid CAN FD channel mask (QFP176: CH0-1, CH3-11)
 #else
  #define BSP_FEATURE_CANFD_NUM_CHANNELS                           (12UL) /* PRQA S 1534 # Advisory R-2.5 */                                     ///< Number of CAN FD channels (default/other packages)
  #define BSP_FEATURE_CANFD_NUM_CHANNELS_UNIT0                     (8UL) /* PRQA S 1534 # Advisory R-2.5 */                                      ///< Number of CAN FD Channels in Unit 0
  #define BSP_FEATURE_CANFD_NUM_CHANNELS_UNIT1                     (4UL) /* PRQA S 1534 # Advisory R-2.5 */                                      ///< Number of CAN FD Channels in Unit 1
+ #define BSP_FEATURE_CANFD_VALID_CHANNEL_MASK                     (0xFFFUL) /* PRQA S 1534 # Advisory R-2.5 */                                  ///< Valid CAN FD channel mask (CH0-11)
 #endif
 
 #define BSP_FEATURE_CANFD_NUM_UNIT                                (2UL) /* PRQA S 1534 # Advisory R-2.5 */                                      ///< Number of CANFD units
@@ -366,6 +372,7 @@
 
 /** TAUD */
 #define BSP_FEATURE_TAUD_MAX_UNIT                                 (3U) /* PRQA S 1534 # Advisory R-2.5 */                                       ///< Maximum number of TAUD units
+#define BSP_FEATURE_TAUD_CLOCK_SOURCE                             (FSP_PRIV_CLOCK_CLK_HSB)                                                      ///< TAUD uses CLKC_HSB clock as the clock source.
 
 /** TAUJ */
 #define BSP_FEATURE_TAUJ_FOUR_UNITS_V1_AVAILABLE                  (1U) /* PRQA S 1534 # Advisory R-2.5 */                                       ///< TAUJ four units v1 are available
@@ -622,7 +629,7 @@
 
 /** PSI5 */
 #if (BSP_PACKAGE_PINS_QFP144 == BSP_PACKAGE_PINS)
- #define BSP_FEATURE_PSI5_MAX_CHANNEL                             (4U)                                                                          ///< Maximum PSI5 unit supported
+ #define BSP_FEATURE_PSI5_MAX_CHANNEL                             (3U)                                                                          ///< Maximum PSI5 unit supported
 #else
  #define BSP_FEATURE_PSI5_MAX_CHANNEL                             (4U) /* PRQA S 1534 # Advisory R-2.5 */                                       ///< Maximum PSI5 unit supported
 #endif

@@ -188,7 +188,7 @@ extern bool ether_phy_target_88e1112_is_support_link_partner_ability(ether_phy_i
 
 #endif
 
-#if (!ETHER_PHY_CFG_BYPASS_ENABLE)
+#if (!ETHER_PHY_CFG_BYPASS_ENABLE)     /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
 static void ether_phy_targets_initialize(ether_phy_instance_ctrl_t * p_instance_ctrl);
 static bool ether_phy_targets_is_support_link_partner_ability(ether_phy_instance_ctrl_t * p_instance_ctrl,
                                                               uint32_t                    line_speed_duplex);
@@ -390,24 +390,24 @@ fsp_err_t R_ETHER_PHY_Open (ether_phy_ctrl_t * const p_ctrl, ether_phy_cfg_t con
     else
     {
         /* Do nothing */
-        ;
     }
 
-#if ETHER_PHY_CFG_BYPASS_ENABLE
+#if ETHER_PHY_CFG_BYPASS_ENABLE        /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
 
     /* Bypass the PHY-LSI reset/initialization process entirely. Only read()/write() remain functional;
      * the application (or a user-provided MDIO transport) is responsible for the PHY-LSI, if any. */
     p_instance_ctrl->interface_status = ETHER_PHY_INTERFACE_STATUS_INITIALIZED;
     p_instance_ctrl->open             = ETHER_PHY_OPEN;
-
-    err = FSP_SUCCESS;
 #elif ETHER_PHY_CFG_INIT_PHY_LSI_AUTOMATIC
  #if (BSP_FEATURE_ETNE_IS_AVAILABLE)   /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
     if (ETHER_PHY_ETH_REG_TSNSWA == p_extend->eth_reg)
     {
-        /* ETHA IP should be OPERATION mode */
-        ETHER_PHY_ERROR_RETURN(ETHER_PHY_ETHA_OPERATION_MODE == r_ether_phy_get_operation_mode(p_instance_ctrl),
-                               FSP_ERR_INVALID_MODE);
+        /* ETHA IP is in CONFIG mode while it is opened, and the PHY-LSI cannot be accessed in this mode. The PHY-LSI is
+         * initialized by R_ETHER_PHY_ChipInit() after the ETHA IP is changed to OPERATION mode. */
+        p_instance_ctrl->interface_status = ETHER_PHY_INTERFACE_STATUS_INITIALIZED;
+        p_instance_ctrl->open             = ETHER_PHY_OPEN;
+
+        return FSP_SUCCESS;
     }
  #endif
 
@@ -416,25 +416,17 @@ fsp_err_t R_ETHER_PHY_Open (ether_phy_ctrl_t * const p_ctrl, ether_phy_cfg_t con
 
     p_instance_ctrl->interface_status = ETHER_PHY_INTERFACE_STATUS_INITIALIZED;
 
-    if (ETHER_PHY_LSI_TYPE_CUSTOM == p_instance_ctrl->p_ether_phy_cfg->phy_lsi_type)
-    {
-        ether_phy_targets_initialize(p_instance_ctrl);
-
-        p_instance_ctrl->open = ETHER_PHY_OPEN;
-
-        err = FSP_SUCCESS;
-    }
-
+    if ((ETHER_PHY_LSI_TYPE_CUSTOM == p_instance_ctrl->p_ether_phy_cfg->phy_lsi_type)
  #if (ETHER_PHY_CFG_TARGET_88E1112_ENABLE) /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
-    else if (ETHER_PHY_LSI_TYPE_88E1112 == p_instance_ctrl->p_ether_phy_cfg->phy_lsi_type)
+        || (ETHER_PHY_LSI_TYPE_88E1112 == p_instance_ctrl->p_ether_phy_cfg->phy_lsi_type)
+ #endif
+        )
     {
+        /* The PHY-LSI is initialized by its target only (no reset by register access). */
         ether_phy_targets_initialize(p_instance_ctrl);
 
         p_instance_ctrl->open = ETHER_PHY_OPEN;
-
-        err = FSP_SUCCESS;
     }
- #endif
     else
     {
         /* Reset PHY */
@@ -454,18 +446,15 @@ fsp_err_t R_ETHER_PHY_Open (ether_phy_ctrl_t * const p_ctrl, ether_phy_cfg_t con
             ether_phy_targets_initialize(p_instance_ctrl);
 
             p_instance_ctrl->open = ETHER_PHY_OPEN;
-
-            err = FSP_SUCCESS;
         }
         else
         {
             err = FSP_ERR_TIMEOUT;
         }
     }
+
 #else
     p_instance_ctrl->open = ETHER_PHY_OPEN;
-
-    err = FSP_SUCCESS;
 #endif
 
     return err;
@@ -560,7 +549,7 @@ fsp_err_t R_ETHER_PHY_StartAutoNegotiate (ether_phy_ctrl_t * const p_ctrl)      
     }
 #endif
 
-#if ETHER_PHY_CFG_BYPASS_ENABLE
+#if ETHER_PHY_CFG_BYPASS_ENABLE        /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
 
     /* Bypass auto-negotiation entirely. Only read()/write() remain functional; the application (or a
      * user-provided MDIO transport) is responsible for the PHY-LSI, if any. */
@@ -694,7 +683,7 @@ fsp_err_t R_ETHER_PHY_LinkPartnerAbilityGet (ether_phy_ctrl_t * const p_ctrl, /*
     }
 #endif
 
-#if ETHER_PHY_CFG_BYPASS_ENABLE
+#if ETHER_PHY_CFG_BYPASS_ENABLE        /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
 
     /* Bypass the link partner ability decoding entirely and report a fixed default ability. Only
      * read()/write() remain functional; the application (or a user-provided MDIO transport) is
@@ -906,7 +895,7 @@ fsp_err_t R_ETHER_PHY_LinkStatusGet (ether_phy_ctrl_t * const p_ctrl)           
     }
 #endif
 
-#if ETHER_PHY_CFG_BYPASS_ENABLE
+#if ETHER_PHY_CFG_BYPASS_ENABLE        /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
 
     /* Bypass the link status check entirely and always report link up. Only read()/write() remain
      * functional; the application (or a user-provided MDIO transport) is responsible for the
@@ -1005,34 +994,24 @@ fsp_err_t R_ETHER_PHY_ChipInit (ether_phy_ctrl_t * const p_ctrl, ether_phy_cfg_t
 
     p_instance_ctrl->interface_status = ETHER_PHY_INTERFACE_STATUS_INITIALIZED;
 
-#if ETHER_PHY_CFG_BYPASS_ENABLE
+#if ETHER_PHY_CFG_BYPASS_ENABLE        /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
 
     /* Bypass the PHY-LSI reset/initialization process entirely. Only read()/write() remain functional;
      * the application (or a user-provided MDIO transport) is responsible for the PHY-LSI, if any. */
     FSP_PARAMETER_NOT_USED(reg);
     FSP_PARAMETER_NOT_USED(count);
-
+    FSP_PARAMETER_NOT_USED(p_cfg);
     err = FSP_SUCCESS;
 #else
-    if (ETHER_PHY_LSI_TYPE_CUSTOM == p_instance_ctrl->p_ether_phy_cfg->phy_lsi_type)
-    {
-        ether_phy_targets_initialize(p_instance_ctrl);
-
-        p_instance_ctrl->open = ETHER_PHY_OPEN;
-
-        err = FSP_SUCCESS;
-    }
-
+    if ((ETHER_PHY_LSI_TYPE_CUSTOM == p_instance_ctrl->p_ether_phy_cfg->phy_lsi_type)
  #if (ETHER_PHY_CFG_TARGET_88E1112_ENABLE) /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
-    else if (ETHER_PHY_LSI_TYPE_88E1112 == p_instance_ctrl->p_ether_phy_cfg->phy_lsi_type)
-    {
-        ether_phy_targets_initialize(p_instance_ctrl);
-
-        p_instance_ctrl->open = ETHER_PHY_OPEN;
-
-        err = FSP_SUCCESS;
-    }
+        || (ETHER_PHY_LSI_TYPE_88E1112 == p_instance_ctrl->p_ether_phy_cfg->phy_lsi_type)
  #endif
+        )
+    {
+        /* The PHY-LSI is initialized by its target only (no reset by register access). */
+        ether_phy_targets_initialize(p_instance_ctrl);
+    }
     else
     {
         /* Reset PHY */
@@ -1050,8 +1029,6 @@ fsp_err_t R_ETHER_PHY_ChipInit (ether_phy_ctrl_t * const p_ctrl, ether_phy_cfg_t
         if (count < p_cfg->phy_reset_wait_time)
         {
             ether_phy_targets_initialize(p_instance_ctrl);
-
-            err = FSP_SUCCESS;
         }
         else
         {
@@ -1228,7 +1205,7 @@ fsp_err_t R_ETHER_PHY_Write (ether_phy_ctrl_t * const p_ctrl, uint32_t reg_addr,
  * Private functions
  */
 
-#if (!ETHER_PHY_CFG_BYPASS_ENABLE)
+#if (!ETHER_PHY_CFG_BYPASS_ENABLE)     /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
 
 /***********************************************************************************************************************
  * Function Name: ether_phy_targets_initialize

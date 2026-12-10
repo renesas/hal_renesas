@@ -31,6 +31,8 @@
  **********************************************************************************************************************/
 #define BSP_PACKAGE_PINS_BGA292                                               (292U) /* PRQA S 1534 # Advisory R-2.5 */                                     ///< Package pin count: BGA292
 
+#define BSP_FEATURE_HEADER_FILE                                               "r7f7026x.h"                                                                  ///< Device register header included by renesas.h
+
 /** Barrier Synchronization */
 /** PE mask bit that is used in R_BSP_PESyncEnable */
 #define BSP_BARRIER_SYNC_CPU0                                                 (1U << 0U) /* PRQA S 1534 # Advisory R-2.5 */                                 ///< PE mask bit for CPU0 synchronization
@@ -186,6 +188,9 @@
 
 /** OSTM */
 #define BSP_FEATURE_OSTM_VALID_CHANNEL_MASK                                   (0x3U) /* PRQA S 1534 # Advisory R-2.5 */                                     ///< Valid OSTM channel mask
+
+/** TAUD */
+#define BSP_FEATURE_TAUD_CLOCK_SOURCE                                         (FSP_PRIV_CLOCK_CLKC_HSB)                                                     ///< TAUD uses CLKC_HSB clock as the clock source.
 
 /** LTSC */
 #define BSP_FEATURE_LTSC_CLOCK_SOURCE                                         (FSP_PRIV_CLOCK_CLKC_HSB) /* PRQA S 1534 # Advisory R-2.5 */                  ///< LTSC uses CLKC_HSB clock as the clock source.

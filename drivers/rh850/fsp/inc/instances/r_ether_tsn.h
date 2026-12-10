@@ -140,15 +140,22 @@ typedef enum e_ether_tsn_preemption_link_verification   /* PRQA S 1536 # Advisor
 /** Pause frame type */
 typedef enum e_ether_tsn_pause_frame_type               /* PRQA S 1536 # Advisory R-2.4 */
 {
-    ETHER_TSN_PAUSE_FRAME_ENABLE  = 0,                  ///< Enable pause frame for flow control
-    ETHER_TSN_PAUSE_FRAME_DISABLE = 1,                  ///< Disable pause frame
+    ETHER_TSN_PAUSE_FRAME_DISABLE = 0,                  ///< Disable pause frame
+    ETHER_TSN_PAUSE_FRAME_ENABLE  = 1,                  ///< Enable pause frame for flow control
 } ether_tsn_pause_frame_type_t;
 
 typedef enum e_ether_tsn_pause_frame_zero_type          /* PRQA S 1536 # Advisory R-2.4 */
 {
-    ETHER_TSN_PAUSE_FRAME_ZERO_ENABLE  = 0,             ///< Enable pause frame for flow control
-    ETHER_TSN_PAUSE_FRAME_ZERO_DISABLE = 1,             ///< Disable pause frame
+    ETHER_TSN_PAUSE_FRAME_ZERO_DISABLE = 0,             ///< Disable pause frame transmission and reception with TIME = 0
+    ETHER_TSN_PAUSE_FRAME_ZERO_ENABLE  = 1,             ///< Enable pause frame transmission and reception with TIME = 0
 } ether_tsn_pause_frame_zero_type_t;
+
+/** Behavior of the Rx descriptor chain when it is full (RATLS0.RWE) */
+typedef enum e_ether_tsn_rx_wait_enable                 /* PRQA S 1536 # Advisory R-2.4 */
+{
+    ETHER_TSN_RX_WAIT_DISABLE = 0,                      ///< The frames received while the Rx descriptor chain is full are discarded (default)
+    ETHER_TSN_RX_WAIT_ENABLE  = 1,                      ///< The frames wait in the Rx FIFO until the Rx descriptor chain is released
+} ether_tsn_rx_wait_enable_t;
 
 /** Header data added type */
 typedef enum e_ether_tsn_header_type                    /* PRQA S 1536 # Advisory R-2.4 */
@@ -483,7 +490,8 @@ typedef struct st_ether_tsn_tx_ctrl_info0_type    /* PRQA S 1536 # Advisory R-2.
 
 /** Simplifies Bit and Byte access structure */
 typedef union u_ether_tsn_tx_ctrl_info0_word_type /* PRQA S 1536 # Advisory R-2.4 */
-{                                                 /* PRQA S 0750 # Advisory R-19.2 */
+{
+    /* PRQA S 0750 # Advisory R-19.2 */
     ether_tsn_tx_ctrl_info0_type_t st_tx_ctrl;    ///< Tx control field.
     uint32_t word;                                ///< Allow access of the whole word.
 } ether_tsn_tx_ctrl_info0_word_type_t;
@@ -498,7 +506,8 @@ typedef struct st_ether_tsn_tx_ctrl_info1_type    /* PRQA S 1536 # Advisory R-2.
 
 /** Simplifies Bit and Byte access */
 typedef union u_ether_tsn_tx_ctrl_info1_word_type /* PRQA S 1536 # Advisory R-2.4 */
-{                                                 /* PRQA S 0750 # Advisory R-19.2 */
+{
+    /* PRQA S 0750 # Advisory R-19.2 */
     ether_tsn_tx_ctrl_info1_type_t st_tx_ctrl;    ///< Tx control field.
     uint32_t word;                                ///< Allow access of the whole word.
 } ether_tsn_tx_ctrl_info1_word_type_t;
@@ -549,7 +558,10 @@ typedef struct st_ether_tsn_extended_cfg                                        
     ether_tsn_pause_frame_type_t pause_frame;                                    ///< RMACA configure pause frame
     uint32_t pause_frame_retransmission_time;                                    ///< Pause frame retransmission time
     uint32_t pause_time;                                                         ///< Transmission of frames is paused for the following time.
-    ether_tsn_pause_frame_zero_type_t        pause_time_zero;                    ///< Pause Frame Transmission and Reception with TIME = 0
+    ether_tsn_pause_frame_zero_type_t pause_time_zero;                           ///< Pause Frame Transmission and Reception with TIME = 0
+    ether_tsn_rx_wait_enable_t        rx_wait_enable;                            ///< Rx descriptor chain full: discard (default) or wait
+    uint32_t rx_data_fifo_warning_level_emac;                                    ///< eMAC Rx data FIFO warning level in byte (0: default)
+    uint32_t rx_ctrl_fifo_warning_level_emac;                                    ///< eMAC Rx control FIFO warning level in byte (0: default)
     ether_tsn_loopback_config_t              ether_loopback_config;              ///< Loopback mode enable
     ether_tsn_network_speed_t                ether_network_speed;                ///< Transfer Rate
     ether_tsn_phy_interface_t                ether_phy_interface;                ///< PHY Interface Select

@@ -366,6 +366,10 @@ BSP_INTERRUPT_ATTRIBUTE void wdt_isr (void) /* PRQA S 1503 # DP_MSR_R-2.1_UC1 */
 
         if (NULL != p_ctrl->p_callback_memory)
         {
+            /* IAR RH850 compiler with -Oh: it makes this conditional store unconditional, which writes
+             * to address 0 and resets the MCU when p_callback_memory is NULL. The NOP keeps the branch. */
+            __NOP();                   /* PRQA S 3469 # Advisory D-4.9 */
+
             /* Restore callback memory in case this is a nested interrupt. */
             *p_ctrl->p_callback_memory = args;
         }

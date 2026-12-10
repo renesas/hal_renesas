@@ -42,16 +42,9 @@ extern "C" {
 /* ================                           Processor and Core Peripheral Section                           ================ */
 /* =========================================================================================================================== */
 
- #if (BSP_MCU_GROUP_RH850U2Bx)         /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
+ #if defined(BSP_FEATURE_HEADER_FILE)  /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
 
-  #include "r7f7025x.h"
-
- #elif (BSP_MCU_GROUP_RH850U2Ax)       /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
-
-  #include "r7f7023x.h"
-
- #elif (BSP_MCU_GROUP_RH850U2Cx)
-  #include "r7f7026x.h"
+  #include BSP_FEATURE_HEADER_FILE
  #else
 
   #warning "Unsupported MCU" /* PRQA S 3638 # DP_MSR_D-1.1_UC2 & DP_MSR_R-1.2_UC2 */

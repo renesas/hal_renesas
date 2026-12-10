@@ -89,7 +89,7 @@ typedef struct st_psi5_start_op_setting
 {
     psi5_start_operation_mode_t start_operation_mode; ///< Indicate start operation mode
     uint16_t delay_count;                             ///< Indicate delay count (us)
-} psi5_start_op_setting_t;
+} psi5_start_op_setting_t;                            /* PRQA S 1535 # Rule-2.3 */
 
 /** Control block used by driver. DO NOT INITIALIZE - this structure will be initialized in @ref psi5_api_t::open. */
 typedef struct st_psi5_instance_ctrl
@@ -97,7 +97,7 @@ typedef struct st_psi5_instance_ctrl
     uint32_t           open;                     ///< Driver ID
     R_PSI50_Type     * p_reg;                    ///< Pointer to PSI5 unit register base address
     R_SELB_PSI5_Type * p_defsel;                 ///< Pointer to PSI5 selection source register base address
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE             /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
     R_WP_PSI5_Type * p_wp_reg;                   ///< Pointer to PSI5 wrapper register base address
 #endif
     uint32_t const * p_tx_source;                ///< Pointer to transmission buffer
@@ -114,7 +114,7 @@ typedef struct st_psi5_extended_cfg
     psi5_tx_setting_t        tx_setting;             ///< Transmit setting
     psi5_rx_setting_t        rx_setting;             ///< Receive setting
     psi5_timestamp_setting_t timestamp_setting;      ///< Timestamp setting
-#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE
+#if BSP_FEATURE_PSI5_WP_IS_AVAILABLE                 /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
     psi5_start_op_setting_t start_operation_setting; ///< Start operation mode
     IRQn_Type               channel_en_irq;          ///< PSI5 reports in the end of all channel enable interrupt
     uint8_t                 channel_en_ipl;          ///< Channel enable interrupt priority level

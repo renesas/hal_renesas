@@ -1064,8 +1064,8 @@ static void iic_sti_spi_slave (iic_slave_instance_ctrl_t * p_ctrl)
 #endif
 
     /* Restart condition or stop detected, a valid end of transaction */
-    if (((error_events & R_RIIC0_SR2_START_Msk) == R_RIIC0_SR2_START_Msk) &&
-        (IIC_SLAVE_TRANSFER_DIR_NOT_ESTABLISHED != p_ctrl->direction) || /* PRQA S 3397 # Advisory R-12.1 */
+    if  ((((error_events & R_RIIC0_SR2_START_Msk) == R_RIIC0_SR2_START_Msk) &&
+        (IIC_SLAVE_TRANSFER_DIR_NOT_ESTABLISHED != p_ctrl->direction)) || /* PRQA S 3397 # Advisory R-12.1 */
         ((error_events & R_RIIC0_SR2_STOP_Msk) == R_RIIC0_SR2_STOP_Msk))
     {
         i2c_slave_event_t i2c_event = I2C_SLAVE_EVENT_ABORTED;

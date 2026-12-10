@@ -35,8 +35,8 @@
 
 #define ADCJ_ADTSTCR_AD_TIMER_SW_START              (0x1U)
 
-#define ADCJ_SGVCPR_VCSP_MASK                       (0x3F)
-#define ADCJ_SGVCPR_VCEP_MASK                       (0x3F)
+#define ADCJ_SGVCPR_VCSP_MASK                       (0x3FU)
+#define ADCJ_SGVCPR_VCEP_MASK                       (0x3FU)
 #define ADCJ_SGVCPR_VCEP_POS                        (8U)
 
 #define ADCJ_SGCR_HW_TRIGGER_ENABLE                 (0x1U)
@@ -424,17 +424,17 @@ fsp_err_t R_ADCJ_ScanCfg (adc_ctrl_t * const p_ctrl, void const * const p_scan_g
         if (NULL != p_sgx_cfg)
         {
             /* Setting start and end virtual channel pointers for scan group x */
-            *((uint16_t *) ADCJ_SG_REG_ADDR(&p_reg->ADCJnSGVCPR0, scan_group)) =                             /* PRQA S 0310, 0312, 0488, 0662, 3305, 3395, 3469, 4434 # Rule-11.3, Rule-11.8, Rule-18.4, Dir-1.1, Rule-1.2, Rule-12.1, Dir-4.9, Rule-10.3 */
-                                                                                 (p_sgx_cfg->start_vc_ptr &  /* PRQA S 1861, 4542 # Rule-10.4, Rule-10.1 */
-                                                                                  ADCJ_SGVCPR_VCSP_MASK) |   /* PRQA S 1861, 4532, 4542 # Rule-10.4, Rule-10.1 */
-                                                                                 ((p_sgx_cfg->end_vc_ptr &   /* PRQA S 1861, 4542 # Rule-10.4, Rule-10.1 */
-                                                                                   ADCJ_SGVCPR_VCEP_MASK) << /* PRQA S 4533 # Rule-10.1 */
-                                                                                  ADCJ_SGVCPR_VCEP_POS);     /* PRQA S 1861, 4533, 4542 # Rule-10.4, Rule-10.1 */
+            *((uint16_t *) ADCJ_SG_REG_ADDR(&p_reg->ADCJnSGVCPR0, scan_group)) = (uint16_t) ( /* PRQA S 0310, 0312, 0488, 0662, 3305, 3395, 3469, 4434, 4391 # Rule-11.3, Rule-11.8, Rule-18.4, Dir-1.1, Rule-1.2, Rule-12.1, Dir-4.9, Rule-10.3, Rule-10.8 */
+                (p_sgx_cfg->start_vc_ptr &                                                    /* PRQA S 1861, 4542 # Rule-10.4, Rule-10.1 */
+                 ADCJ_SGVCPR_VCSP_MASK) |                                                     /* PRQA S 1861, 4532, 4542 # Rule-10.4, Rule-10.1 */
+                ((p_sgx_cfg->end_vc_ptr &                                                     /* PRQA S 1861, 4542 # Rule-10.4, Rule-10.1 */
+                  ADCJ_SGVCPR_VCEP_MASK) <<                                                   /* PRQA S 4533, 0499 # Rule-10.1, Rule-12.2 */
+                    ADCJ_SGVCPR_VCEP_POS));                                                   /* PRQA S 1861, 4533, 4542 # Rule-10.4, Rule-10.1 */
 
             /* Setting scan cycles for scan group in multi-cycle scan mode */
-            if (ADCJ_SG_SCAN_MODE_MULTICYLE == p_sgx_cfg->sg_ctrl.sgcr_b.scan_mode)                          /* PRQA S 1881 # Rule-10.4 */
+            if (ADCJ_SG_SCAN_MODE_MULTICYLE == p_sgx_cfg->sg_ctrl.sgcr_b.scan_mode)           /* PRQA S 1881 # Rule-10.4 */
             {
-                *ADCJ_SG_REG_ADDR(&p_reg->ADCJnSGMCYCR0, scan_group) = p_sgx_cfg->scan_cycle;                /* PRQA S 0312, 0488, 0662, 3395, 3469 # Rule-11.8, Rule-18.4, Dir-1.1, Rule-1.2, Rule-12.1, Dir-4.9 */
+                *ADCJ_SG_REG_ADDR(&p_reg->ADCJnSGMCYCR0, scan_group) = p_sgx_cfg->scan_cycle; /* PRQA S 0312, 0488, 0662, 3395, 3469 # Rule-11.8, Rule-18.4, Dir-1.1, Rule-1.2, Rule-12.1, Dir-4.9 */
             }
             else
             {
@@ -839,8 +839,10 @@ fsp_err_t R_ADCJ_Read32 (adc_ctrl_t * const p_ctrl, adc_channel_t const reg_id, 
     /* Check if number of channel is even */
     if (0U == ((uint32_t) reg_id) % 2U)                                                          /* PRQA S 3397 # Rule-12.1 */
     {
-        /* Write data of channels reg_id and reg_id + 1 into p_data */
-        *p_data = *(uint32_t *) (&p_reg->ADCJnDR[reg_id]);                                       /* PRQA S 0310, 0311, 0312, 0662, 3305 # Rule-11.3, Rule-11.8, Dir-1.1, Rule-1.2 */
+        /* Write data of channels reg_id and reg_id + 1 into p_data.
+         * Read them by one 32-bit access: when read & clear is enabled, a 16-bit read clears both registers. */
+        uint32_t const volatile * p_dr32 = (uint32_t const volatile *) &p_reg->ADCJnDR[0];       /* PRQA S 0310, 0662, 3305 # Rule-11.3, Dir-1.1, Rule-1.2 */
+        *p_data = p_dr32[((uint32_t) reg_id) / 2U];
     }
     else
     {

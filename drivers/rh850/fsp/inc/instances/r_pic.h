@@ -3920,8 +3920,8 @@ typedef enum e_pic_start_trigger_output /* PRQA S 1536 # Advisory R-2.4 */
 /** Selects a start trigger for TSG3 */
 typedef enum e_pic_tsg_start_trigger_sel /* PRQA S 1536 # Advisory R-2.4 */
 {
-    PIC_TSG_START_TRIGGER_SEL_PIC1SYNCTRG = (0x0U), ///< Select PIC1SYNCTRG.
-    PIC_TSG_START_TRIGGER_SEL_TSGTSST     = (0x1U), ///< Select an external trigger (TSGTSST).
+    PIC_TSG_START_TRIGGER_SEL_PIC1SYNCTRG = ((uint8_t) 0x0U), ///< Select PIC1SYNCTRG.
+    PIC_TSG_START_TRIGGER_SEL_TSGTSST     = ((uint8_t) 0x1U), ///< Select an external trigger (TSGTSST).
 } pic_tsg_start_trigger_sel_t; /* PRQA S 1535 # Advisory R-2.3 */
 
 /** Selects TAUD0 channels 14 and 15 for synchronous starting or clearing of TSG30 and TSG31.  */
@@ -5940,7 +5940,7 @@ typedef struct st_pic_extended_cfg /* PRQA S 1536 # Advisory R-2.4 */
     uint16_t                pic20_adc_sg_trigger_edge[BSP_FEATURE_PIC_ADC_NUMBER_UNIT];                               ///< Configure for pic20adcknedgssel register.
     uint16_t                pic20_adc_convert_trigger_taud_sel[BSP_FEATURE_PIC20_TAUD_NUMBER_UNIT][
         BSP_FEATURE_PIC_ADC_NUMBER_SG];                                                                               ///< Configure for pic20adten4nj register.
-    uint32_t pic_adc_convert_trigger_enca_sel[BSP_FEATURE_PIC_ADC_NUMBER_SG];                                         ///< Configure for pic20adten42j register.
+    uint16_t pic_adc_convert_trigger_enca_sel[BSP_FEATURE_PIC_ADC_NUMBER_SG];                                         ///< Configure for pic20adten42j register.
 
 #if (BSP_FEATURE_PIC_ADCK_TRIG_SEL_ATU) /* PRQA S 3332 # DP_MSR_R-20.9_UC1 */
     uint32_t pic_adc_convert_trigger_atu_1shot_pulse_on_sel[BSP_FEATURE_PIC_ADC_NUMBER_UNIT][
