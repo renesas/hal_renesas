@@ -27,3 +27,7 @@ zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_ETHER_ETND
 zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_PSI5
 	portable/src/rp_psi5/rp_psi5.c
 )
+
+zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_RLIN3_LIN
+	portable/src/rp_rlin3_lin/rp_rlin3_lin.c
+)

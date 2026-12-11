@@ -199,6 +199,19 @@ zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_TAUD_THREE_PHASE
 zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_RLIN3_LIN
 	fsp/src/r_rlin3_lin/r_rlin3_lin.c)
 
+if(CONFIG_USE_RH850_FSP_RLIN3_LIN)
+  # Bound FSP waits only in LIN APIs, whose return type is fsp_err_t.
+  set_property(SOURCE fsp/src/r_rlin3_lin/r_rlin3_lin.c
+    TARGET_DIRECTORY ${ZEPHYR_CURRENT_LIBRARY}
+    APPEND PROPERTY COMPILE_DEFINITIONS
+    RP_RLIN3_LIN_FSP_WAIT_OVERRIDE)
+  set_property(SOURCE fsp/src/r_rlin3_lin/r_rlin3_lin.c
+    TARGET_DIRECTORY ${ZEPHYR_CURRENT_LIBRARY}
+    APPEND PROPERTY COMPILE_OPTIONS
+    "$<TARGET_PROPERTY:compiler,include_file>"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../zephyr/rh850/portable/inc/rp_rlin3_lin.h")
+endif()
+
 # RLIN3_UART
 zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_RLIN3_UART
 	fsp/src/r_rlin3_uart/r_rlin3_uart.c)
