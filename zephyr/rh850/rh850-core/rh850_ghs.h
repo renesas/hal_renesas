@@ -7,8 +7,8 @@
 /*******************************************************************************************************************//**
  * @file     rh850_ghs.h
  * @brief    RH850 compiler GHS header file
- * @version  V0.0.2
- * @date     01 Aug 2026
+ * @version  V1.1.0
+ * @date     03 Dec 2026
  **********************************************************************************************************************/
 
 #ifndef __RH850_GHS_H
@@ -106,10 +106,10 @@ __PACKED_STRUCT T_UINT32_READ {
  #define __PRAGMA_PLACE_IN_SECTION(sec, name)    __PRAGMA_HELPER(ghs section sec = name)
 #endif
 #ifndef   __FORCEINLINE
- #define __FORCEINLINE(Func_Name)                __PRAGMA_HELPER(inline Func_Name)
+ #define __FORCEINLINE(Func_Name)
 #endif
 #ifndef   __FORCEINLINE_ASM
- #define __FORCEINLINE_ASM(Func_Name)            __PRAGMA_HELPER(inline_asm Func_Name)
+ #define __FORCEINLINE_ASM(Func_Name)
 #endif
 
 /* ###########################################  Core Instruction Access  ############################################ */
@@ -428,7 +428,7 @@ __STATIC_FORCEINLINE uint8_t __LDAB (volatile uint8_t * ptr)
 
     __ASM volatile (
         "ld.bu 0[%1], %0        \n"
-        "synce                  \n"
+        "syncm                  \n"
         : "=&r" (result) : "r" (ptr) : "memory");
 
     /* Add explicit type cast here */
@@ -448,7 +448,7 @@ __STATIC_FORCEINLINE uint16_t __LDAH (volatile uint16_t * ptr)
 
     __ASM volatile (
         "ld.hu 0[%1], %0        \n"
-        "synce                  \n"
+        "syncm                  \n"
         : "=&r" (result) : "r" (ptr) : "memory");
 
     /* Add explicit type cast here */
@@ -468,7 +468,7 @@ __STATIC_FORCEINLINE uint32_t __LDA (volatile uint32_t * ptr)
 
     __ASM volatile (
         "ld.w 0[%1], %0         \n"
-        "synce                  \n"
+        "syncm                  \n"
         : "=&r" (result) : "r" (ptr) : "memory");
 
     /* Add explicit type cast here */
@@ -485,7 +485,7 @@ __STATIC_FORCEINLINE uint32_t __LDA (volatile uint32_t * ptr)
 __STATIC_FORCEINLINE void __STLB (uint8_t value, volatile uint8_t * ptr)
 {
     __ASM volatile (
-        "synce              \n"
+        "syncm              \n"
         "st.b %0, 0[%1]     \n"
         : : "r" (value), "r" (ptr) : "memory"
         );
@@ -501,7 +501,7 @@ __STATIC_FORCEINLINE void __STLB (uint8_t value, volatile uint8_t * ptr)
 __STATIC_FORCEINLINE void __STLH (uint16_t value, volatile uint16_t * ptr)
 {
     __ASM volatile (
-        "synce              \n"
+        "syncm              \n"
         "st.h %0, 0[%1]     \n"
         : : "r" (value), "r" (ptr) : "memory"
         );
@@ -517,7 +517,7 @@ __STATIC_FORCEINLINE void __STLH (uint16_t value, volatile uint16_t * ptr)
 __STATIC_FORCEINLINE void __STL (uint32_t value, volatile uint32_t * ptr)
 {
     __ASM volatile (
-        "synce              \n"
+        "syncm              \n"
         "st.w %0, 0[%1]     \n"
         : : "r" (value), "r" (ptr) : "memory"
         );
@@ -536,8 +536,8 @@ __STATIC_FORCEINLINE uint8_t __LDAEXB (volatile uint8_t * ptr)
 
     /* Load to start atomic byte data manipulation */
     __ASM volatile (
+        "syncm              \n"
         "ldl.bu [%1], %0    \n"
-        "synce              \n"
         : "=&r" (result) : "r" (ptr) : "memory");
 
     /* Add explicit type cast here */
@@ -557,8 +557,8 @@ __STATIC_FORCEINLINE uint16_t __LDAEXH (volatile uint16_t * ptr)
 
     /* Load to start atomic byte data manipulation */
     __ASM volatile (
+        "syncm              \n"
         "ldl.hu [%1], %0    \n"
-        "synce              \n"
         : "=&r" (result) : "r" (ptr) : "memory");
 
     /* Add explicit type cast here */
@@ -578,8 +578,8 @@ __STATIC_FORCEINLINE uint32_t __LDAEX (volatile uint32_t * ptr)
 
     /* Load to start atomic byte data manipulation */
     __ASM volatile (
+        "syncm              \n"
         "ldl.w [%1], %0     \n"
-        "synce              \n"
         : "=&r" (result) : "r" (ptr) : "memory");
 
     /* Add explicit type cast here */
@@ -600,11 +600,11 @@ __STATIC_FORCEINLINE uint32_t __STLEXB (uint8_t value, volatile uint8_t * ptr)
     uint32_t result;
 
     __ASM volatile (
-        "synce            \n"
-        "stc.b %2, [%1]   \n"
+        "stc.b %1, [%2]   \n"
+        "syncm            \n"
         "mov   1, %0      \n"
-        "xor   %2, %0     \n"
-        : "=&r" (result) : "r" (ptr), "r" (value) : "memory", "cc"
+        "xor   %1, %0     \n"
+        : "=&r" (result), "+r" (value) : "r" (ptr) : "memory", "cc"
         );
 
     return result;
@@ -624,11 +624,11 @@ __STATIC_FORCEINLINE uint32_t __STLEXH (uint16_t value, volatile uint16_t * ptr)
     uint32_t result;
 
     __ASM volatile (
-        "synce            \n"
-        "stc.h %2, [%1]   \n"
+        "stc.h %1, [%2]   \n"
+        "syncm            \n"
         "mov   1, %0      \n"
-        "xor   %2, %0     \n"
-        : "=&r" (result) : "r" (ptr), "r" (value) : "memory", "cc"
+        "xor   %1, %0     \n"
+        : "=&r" (result), "+r" (value) : "r" (ptr) : "memory", "cc"
         );
 
     return result;
@@ -648,8 +648,8 @@ __STATIC_FORCEINLINE uint32_t __STLEX (uint32_t value, volatile uint32_t * ptr)
     uint32_t result;
 
     __ASM volatile (
-        "synce            \n"
         "stc.w %1, [%2]   \n"
+        "syncm            \n"
         "mov   1, %0      \n"
         "xor   %1, %0     \n"
         : "=&r" (result), "+r" (value) : "r" (ptr) : "memory", "cc"
@@ -751,10 +751,18 @@ __STATIC_FORCEINLINE int32_t __LDW (volatile int32_t * ptr)
  */
 __STATIC_FORCEINLINE int64_t __LDDW (volatile int64_t * ptr)
 {
-    int64_t result;
-    __ASM volatile ("ld.dw 0[%1], %0" : "=&r" (result) : "r" (ptr) : "memory");
+    uint32_t lo;
+    uint32_t hi;
 
-    return result;
+    __ASM volatile (
+        "ld.dw 0[%2], r10\n"
+        "mov r10, %0\n"
+        "mov r11, %1"
+        : "=r" (lo), "=r" (hi)
+        : "r" (ptr)
+        : "r10", "r11", "memory");
+
+    return (int64_t) (((uint64_t) hi << 32) | lo);
 }
 
 /* Store Instructions */
@@ -996,7 +1004,7 @@ __STATIC_FORCEINLINE int32_t __ROTL (int32_t value, uint8_t bit)
  * @brief   Divide word
  * @param [in]  num1  Dividend number
  * @param [in]  num2  Divisor number
- * @return             Quotient = num1/num2
+ * @return             The remainder of quotient = num1/num2
  */
 __STATIC_FORCEINLINE int32_t __DIV (int32_t num1, int32_t num2)
 {
@@ -1010,12 +1018,12 @@ __STATIC_FORCEINLINE int32_t __DIV (int32_t num1, int32_t num2)
  * @brief   Divide word unsigned
  * @param [in]  num1  Dividend number
  * @param [in]  num2  Divisor number
- * @return             Quotient = num1/num2
+ * @return             The remainder of quotient = num1/num2
  */
 __STATIC_FORCEINLINE uint32_t __DIVU (uint32_t num1, uint32_t num2)
 {
     uint32_t result;
-    __ASM volatile ("divu  %2, %1, %0" : "=&r" (result) : "r" (num1), "r" (num2) : "memory");
+    __ASM volatile ("divu  %2, %1, %0" : "=&r" (result), "+r" (num1) : "r" (num2) : "memory");
 
     return result;
 }
@@ -3228,6 +3236,8 @@ __STATIC_FORCEINLINE void __set_PMCTRL0 (uint32_t value)
     __ASM volatile ("ldsr %0, 0, 14" : : "r" (value) : "memory");
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("ldsr %0, 17, 11" : : "r" (value) : "memory");
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3245,6 +3255,8 @@ __STATIC_FORCEINLINE uint32_t __get_PMCTRL0 (void)
     __ASM volatile ("stsr 0, %0, 14" : "=r" (result));
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("stsr 17, %0, 11" : "=r" (result));
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
     return result;
 }
@@ -3260,6 +3272,8 @@ __STATIC_FORCEINLINE void __set_PMCTRL1 (uint32_t value)
     __ASM volatile ("ldsr %0, 1, 14" : : "r" (value) : "memory");
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("ldsr %0, 19, 11" : : "r" (value) : "memory");
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3277,6 +3291,8 @@ __STATIC_FORCEINLINE uint32_t __get_PMCTRL1 (void)
     __ASM volatile ("stsr 1, %0, 14" : "=r" (result));
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("stsr 19, %0, 11" : "=r" (result));
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
     return result;
 }
@@ -3292,6 +3308,8 @@ __STATIC_FORCEINLINE void __set_PMCTRL2 (uint32_t value)
     __ASM volatile ("ldsr %0, 2, 14" : : "r" (value) : "memory");
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("ldsr %0, 21, 11" : : "r" (value) : "memory");
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3309,6 +3327,8 @@ __STATIC_FORCEINLINE uint32_t __get_PMCTRL2 (void)
     __ASM volatile ("stsr 2, %0, 14" : "=r" (result));
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("stsr 21, %0, 11" : "=r" (result));
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
     return result;
 }
@@ -3324,6 +3344,8 @@ __STATIC_FORCEINLINE void __set_PMCTRL3 (uint32_t value)
     __ASM volatile ("ldsr %0, 3, 14" : : "r" (value) : "memory");
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("ldsr %0, 23, 11" : : "r" (value) : "memory");
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3341,6 +3363,8 @@ __STATIC_FORCEINLINE uint32_t __get_PMCTRL3 (void)
     __ASM volatile ("stsr 3, %0, 14" : "=r" (result));
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("stsr 23, %0, 11" : "=r" (result));
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
     return result;
 }
@@ -3488,6 +3512,8 @@ __STATIC_FORCEINLINE void __set_PMCOUNT0 (uint32_t value)
     __ASM volatile ("ldsr %0, 16, 14" : : "r" (value) : "memory");
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("ldsr %0, 16, 11" : : "r" (value) : "memory");
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3505,6 +3531,8 @@ __STATIC_FORCEINLINE uint32_t __get_PMCOUNT0 (void)
     __ASM volatile ("stsr 16, %0, 14" : "=r" (result));
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("stsr 16, %0, 11" : "=r" (result));
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
     return result;
 }
@@ -3520,6 +3548,8 @@ __STATIC_FORCEINLINE void __set_PMCOUNT1 (uint32_t value)
     __ASM volatile ("ldsr %0, 17, 14" : : "r" (value) : "memory");
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("ldsr %0, 18, 11" : : "r" (value) : "memory");
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3537,6 +3567,8 @@ __STATIC_FORCEINLINE uint32_t __get_PMCOUNT1 (void)
     __ASM volatile ("stsr 17, %0, 14" : "=r" (result));
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("stsr 18, %0, 11" : "=r" (result));
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
     return result;
 }
@@ -3554,6 +3586,8 @@ __STATIC_FORCEINLINE void __set_PMCOUNT2 (uint32_t value)
     __ASM volatile ("ldsr %0, 18, 14" : : "r" (value) : "memory");
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("ldsr %0, 20, 11" : : "r" (value) : "memory");
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3571,6 +3605,8 @@ __STATIC_FORCEINLINE uint32_t __get_PMCOUNT2 (void)
     __ASM volatile ("stsr 18, %0, 14" : "=r" (result));
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("stsr 20, %0, 11" : "=r" (result));
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
     return result;
 }
@@ -3586,6 +3622,8 @@ __STATIC_FORCEINLINE void __set_PMCOUNT3 (uint32_t value)
     __ASM volatile ("ldsr %0, 19, 14" : : "r" (value) : "memory");
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("ldsr %0, 22, 11" : : "r" (value) : "memory");
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3603,6 +3641,8 @@ __STATIC_FORCEINLINE uint32_t __get_PMCOUNT3 (void)
     __ASM volatile ("stsr 19, %0, 14" : "=r" (result));
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     __ASM volatile ("stsr 22, %0, 11" : "=r" (result));
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
     return result;
 }

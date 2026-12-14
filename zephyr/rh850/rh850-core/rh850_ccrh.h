@@ -7,8 +7,8 @@
 /*******************************************************************************************************************//**
  * @file     rh850_ccrh.h
  * @brief    RH850 compiler CCRH header file
- * @version  V0.0.2
- * @date     01 Aug 2026
+ * @version  V1.1.0
+ * @date     03 Dec 2026
  **********************************************************************************************************************/
 
 #ifndef __RH850_CCRH_H
@@ -397,7 +397,7 @@ static uint32_t __RRX (uint32_t value)
 static uint8_t __LDAB (volatile uint8_t * ptr)
 {
     ld.bu   0[r6], r10
-    synce
+    syncm
 }
 
 /**
@@ -411,7 +411,7 @@ static uint8_t __LDAB (volatile uint8_t * ptr)
 static uint16_t __LDAH (volatile uint16_t * ptr)
 {
     ld.hu   0[r6], r10
-    synce
+    syncm
 }
 
 /**
@@ -425,7 +425,7 @@ static uint16_t __LDAH (volatile uint16_t * ptr)
 static uint32_t __LDA (volatile uint32_t * ptr)
 {
     ld.w    0[r6], r10
-    synce
+    syncm
 }
 
 /**
@@ -438,7 +438,7 @@ static uint32_t __LDA (volatile uint32_t * ptr)
 #pragma inline_asm __STLB
 static void __STLB (uint8_t value, volatile uint8_t * ptr)
 {
-    synce
+    syncm
     st.b r6, 0[r7]
 }
 
@@ -452,7 +452,7 @@ static void __STLB (uint8_t value, volatile uint8_t * ptr)
 #pragma inline_asm __STLH
 static void __STLH (uint16_t value, volatile uint16_t * ptr)
 {
-    synce
+    syncm
     st.h r6, 0[r7]
 }
 
@@ -466,7 +466,7 @@ static void __STLH (uint16_t value, volatile uint16_t * ptr)
 #pragma inline_asm __STL
 static void __STL (uint32_t value, volatile uint32_t * ptr)
 {
-    synce
+    syncm
     st.w r6, 0[r7]
 }
 
@@ -480,8 +480,8 @@ static void __STL (uint32_t value, volatile uint32_t * ptr)
 #pragma inline_asm __LDAEXB
 static uint8_t __LDAEXB (volatile uint8_t * ptr)
 {
+    syncm
     ldl.bu[r6], r10
-    synce
 }
 
 /**
@@ -494,8 +494,8 @@ static uint8_t __LDAEXB (volatile uint8_t * ptr)
 #pragma inline_asm __LDAEXH
 static uint16_t __LDAEXH (volatile uint16_t * ptr)
 {
+    syncm
     ldl.hu[r6], r10
-    synce
 }
 
 /**
@@ -508,8 +508,8 @@ static uint16_t __LDAEXH (volatile uint16_t * ptr)
 #pragma inline_asm __LDAEX
 static uint32_t __LDAEX (volatile uint32_t * ptr)
 {
+    syncm
     ldl.w[r6], r10
-    synce
 }
 
 /**
@@ -524,8 +524,8 @@ static uint32_t __LDAEX (volatile uint32_t * ptr)
 #pragma inline_asm __STLEXB
 static uint32_t __STLEXB (uint8_t value, volatile uint8_t * ptr)
 {
-    synce
     stc.b r6, [r7]
+    syncm
     mov 1, r10
     xor r6, r10
 }
@@ -542,8 +542,8 @@ static uint32_t __STLEXB (uint8_t value, volatile uint8_t * ptr)
 #pragma inline_asm __STLEXH
 static uint32_t __STLEXH (uint16_t value, volatile uint16_t * ptr)
 {
-    synce
     stc.h r6, [r7]
+    syncm
     mov 1, r10
     xor r6, r10
 }
@@ -560,8 +560,8 @@ static uint32_t __STLEXH (uint16_t value, volatile uint16_t * ptr)
 #pragma inline_asm __STLEX
 static uint32_t __STLEX (uint32_t value, volatile uint32_t * ptr)
 {
-    synce
     stc.w r6, [r7]
+    syncm
     mov 1, r10
     xor r6, r10
 }
@@ -2907,6 +2907,8 @@ static void __set_PMCTRL0 (uint32_t value)
     ldsr r6, 0, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     ldsr r6, 17, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -2923,6 +2925,8 @@ static uint32_t __get_PMCTRL0 (void)
     stsr 0, r10, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     stsr 17, r10, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -2938,6 +2942,8 @@ static void __set_PMCTRL1 (uint32_t value)
     ldsr r6, 1, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     ldsr r6, 19, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -2954,6 +2960,8 @@ static uint32_t __get_PMCTRL1 (void)
     stsr 1, r10, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     stsr 19, r10, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -2969,6 +2977,8 @@ static void __set_PMCTRL2 (uint32_t value)
     ldsr r6, 2, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     ldsr r6, 21, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -2985,6 +2995,8 @@ static uint32_t __get_PMCTRL2 (void)
     stsr 2, r10, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     stsr 21, r10, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3000,6 +3012,8 @@ static void __set_PMCTRL3 (uint32_t value)
     ldsr r6, 3, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     ldsr r6, 23, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3016,6 +3030,8 @@ static uint32_t __get_PMCTRL3 (void)
     stsr 3, r10, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     stsr 23, r10, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3155,6 +3171,8 @@ static void __set_PMCOUNT0 (uint32_t value)
     ldsr r6, 16, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     ldsr r6, 16, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3171,6 +3189,8 @@ static uint32_t __get_PMCOUNT0 (void)
     stsr 16, r10, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     stsr 16, r10, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3186,6 +3206,8 @@ static void __set_PMCOUNT1 (uint32_t value)
     ldsr r6, 17, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     ldsr r6, 18, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3202,6 +3224,8 @@ static uint32_t __get_PMCOUNT1 (void)
     stsr 17, r10, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     stsr 18, r10, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3219,6 +3243,8 @@ static void __set_PMCOUNT2 (uint32_t value)
     ldsr r6, 18, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     ldsr r6, 20, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3235,6 +3261,8 @@ static uint32_t __get_PMCOUNT2 (void)
     stsr 18, r10, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     stsr 20, r10, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3250,6 +3278,8 @@ static void __set_PMCOUNT3 (uint32_t value)
     ldsr r6, 19, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     ldsr r6, 22, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 
@@ -3266,6 +3296,8 @@ static uint32_t __get_PMCOUNT3 (void)
     stsr 19, r10, 14
 #elif defined(__RH850_G4KH) && (__RH850_G4KH == 1)
     stsr 22, r10, 11
+#else
+ #error "Unsupported RH850 core"
 #endif                                 /* #if defined(__RH850_G4MH) && (__RH850_G4MH == 1) */
 }
 

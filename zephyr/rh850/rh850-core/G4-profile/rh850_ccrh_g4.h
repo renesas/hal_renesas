@@ -7,8 +7,8 @@
 /*******************************************************************************************************************//**
  * @file     rh850_ccrh_g4.h
  * @brief    RH850 G4 CCRH function
- * @version  V0.0.2
- * @date     01 Aug 2026
+ * @version  V1.1.0
+ * @date     03 Dec 2026
  **********************************************************************************************************************/
 
 #ifndef __RH850_CCRH_G4_H
@@ -40,15 +40,16 @@
 /**
  * @brief   Release a spinlock
  * @details Clear the lock by storing 0 to the given address.
- *          On RH850, this uses a normal store to memory, releasing the lock held by another core/task.
+ *          On RH850, this uses a normal store to memory, releasing the lock held by the calling core/task.
  * @param[in]  LpAddr   Pointer to the spinlock variable in memory.
  * @note    CC-RH inline assembly function; first parameter is passed in r6.
- *          Implementation: \code st.w r0, [r6] \endcode
+ *          Implementation: \code syncm; st.w r0, 0[r6] \endcode
  * @pre     \p Addr must be aligned to word size and visible to all participating cores.
  */
 #pragma inline_asm RH850_SpinlockRelease
 static void RH850_SpinlockRelease (uint32_t * LpAddr)
 {
+    syncm
     st.w r0, 0[r6]
 }
 
@@ -85,6 +86,7 @@ _L_SpinlockGet_Lock_Wait:
     br _L_SpinlockGet_Lock_Loop
 
 _L_SpinlockGet_Lock_Success:
+    syncm
 }
 
 /** @} */ /* end of CCRH_RH850_Core_AtomicFunctions */

@@ -7,8 +7,8 @@
 /*******************************************************************************************************************//**
  * @file     rh850_ghs_g4.h
  * @brief    RH850 G4 GHS function
- * @version  V0.0.2
- * @date     01 Aug 2026
+ * @version  V1.1.0
+ * @date     03 Dec 2026
  **********************************************************************************************************************/
 
 #ifndef __RH850_GHS_G4_H
@@ -36,13 +36,19 @@
 /**
  * @brief   Release a spinlock
  * @details Clear the lock by storing 0 to the given address.
- *          On RH850, this uses a normal store to memory, releasing the lock held by another core/task.
+ *          On RH850, this uses a normal store to memory, releasing the lock held by the calling core/task.
  * @param[in]  LpAddr   Pointer to the spinlock variable in memory.
  * @pre     \p Addr must be aligned to word size and visible to all participating cores.
  */
 __STATIC_INLINE void RH850_SpinlockRelease (volatile uint32_t * LpAddr)
 {
-    __ASM volatile ("st.w r0, 0[%0]" : : "r" (LpAddr) : "memory");
+    __ASM volatile (
+        "    syncm                                                     \n"
+        "    st.w       r0, 0[%0]                                      \n"
+        :
+        : "r" (LpAddr)
+        : "memory"
+        );
 }
 
 /**
@@ -57,14 +63,16 @@ __STATIC_INLINE void RH850_SpinlockRelease (volatile uint32_t * LpAddr)
  */
 __STATIC_INLINE void RH850_SpinlockGet (volatile uint32_t * LpAddr)
 {
+    uint32_t tmp;
+
     __ASM volatile (
         "_L_SpinlockGet_Lock_Loop%=:                                   \n"
-        "    ldl.w      [%0], r20                                      \n" /* LpAddr */
-        "    cmp        r0, r20                                        \n" /* is *LpAddr == 0 ? */
+        "    ldl.w      [%1], %0                                       \n" /* LpAddr */
+        "    cmp        r0, %0                                         \n" /* is *LpAddr == 0 ? */
         "    bnz        _L_SpinlockGet_Lock_Wait%=                     \n" /* Lock_wait */
-        "    mov        1, r20                                         \n"
-        "    stc.w      r20, [%0]                                      \n" /* try to set *LpAddr = 1 (conditional) */
-        "    cmp        r0, r20                                        \n" /* stc.w result (0/1); nonzero => success */
+        "    mov        1, %0                                          \n"
+        "    stc.w      %0, [%1]                                       \n" /* try to set *LpAddr = 1 (conditional) */
+        "    cmp        r0, %0                                         \n" /* stc.w result (0/1); nonzero => success */
         "    bnz        _L_SpinlockGet_Lock_Success%=                  \n"
         "                                                              \n"
         "_L_SpinlockGet_Lock_Wait%=:                                   \n"
@@ -72,9 +80,10 @@ __STATIC_INLINE void RH850_SpinlockGet (volatile uint32_t * LpAddr)
         "    br         _L_SpinlockGet_Lock_Loop%=                     \n"
         "                                                              \n"
         "_L_SpinlockGet_Lock_Success%=:                                \n"
-        :
+        "    syncm                                                     \n"
+        : "=&r" (tmp)
         : "r" (LpAddr)
-        : "memory", "r20"
+        : "memory", "cc"
         );
 }
 

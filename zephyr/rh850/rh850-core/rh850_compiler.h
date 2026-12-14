@@ -5,10 +5,10 @@
  */
 
 /**************************************************************************//**
- * @file     rh850_version.h
+ * @file     rh850_compiler.h
  * @brief    RH850 Compiler Generic Header File
- * @version  V0.0.2
- * @date     01 Aug 2026
+ * @version  V1.1.0
+ * @date     03 Dec 2026
  ******************************************************************************/
 
 /*
@@ -29,7 +29,7 @@
 /*
  * GHS Compiler
  */
-#elif (__ghs__)
+#elif defined(__ghs__)
  #include <v800_ghs.h>
  #include "rh850_ghs.h"
 
@@ -39,6 +39,13 @@
 #elif defined(__ICCRH850__)
  #include <intrinsics.h>
  #include "rh850_iar.h"
+
+/*
+ * HighTec LLVM Compiler
+ */
+#elif defined(__HIGHTEC__) && defined(__clang__)
+ #include <v850intrin.h>
+ #include "rh850_hightec.h"
 
 /*
  * Not supported Compiler
