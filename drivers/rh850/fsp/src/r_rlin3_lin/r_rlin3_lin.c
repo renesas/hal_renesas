@@ -84,6 +84,16 @@
 #define RLIN3_LIN_MASTER_MAX_BAUD_RATE_ERROR_X1000    (500)
 #define RLIN3_LIN_SLAVE_MAX_BAUD_RATE_ERROR_X1000     (1500)
 
+/* Slave auto baud rate mode constraints */
+#define RLIN3_LIN_AUTO_BAUD_MIN_BAUDRATE              (1000U)
+#define RLIN3_LIN_AUTO_BAUD_MAX_BAUDRATE              (20000U)
+#define RLIN3_LIN_AUTO_BAUD_8SAMP_MIN_BAUDRATE        (2400U)
+#define RLIN3_LIN_AUTO_BAUD_4SAMP_CLOCK_HZ            (4000000U)
+#define RLIN3_LIN_AUTO_BAUD_8SAMP_CLOCK_MIN_HZ        (8000000U)
+#define RLIN3_LIN_AUTO_BAUD_8SAMP_CLOCK_MAX_HZ        (12000000U)
+#define RLIN3_LIN_AUTO_BAUD_4SAMPLING                 (3U)
+#define RLIN3_LIN_AUTO_BAUD_8SAMPLING                 (7U)
+
 /**********************************************************************************************************************
  * Global variables
  **********************************************************************************************************************/
@@ -217,7 +227,7 @@ fsp_err_t R_RLIN3_LIN_Open (lin_ctrl_t * const p_api_ctrl, lin_cfg_t const * con
 
     p_ctrl->p_reg->LEST_LIN = RLIN3_LIN_CLEAR_ERROR_FLAG;       /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
-    if (0U == p_extend->interrupt_output)
+    if (0U == p_extend->lin_setting_u.lin_setting_b.interrupt_output)
     {
         R_BSP_IrqCfgEnable(p_extend->lin_irq, p_extend->lin_ipl, p_ctrl);
     }
@@ -631,8 +641,12 @@ fsp_err_t R_RLIN3_LIN_CallbackSet (lin_ctrl_t * const          p_api_ctrl, /* PR
  * The baud rate cannot be updated at runtime with this function. This function is provided to ease configuration of
  * the initial baud settings.
  *
+ * In slave mode, fa is always selected as LIN system clock. In slave auto baud rate mode, 4 samplings with a 4 MHz
+ * prescaler clock or 8 samplings with an 8 MHz to 12 MHz prescaler clock (2.4 kbps or more) is selected, as required
+ * by the hardware.
+ *
  * @retval  FSP_SUCCESS                 Register settings updated in provided p_baud_setting
- * @retval  FSP_ERR_ASSERTION           p_baud_setting or p_ctrl was NULL
+ * @retval  FSP_ERR_ASSERTION           p_baud_setting, p_ctrl, p_ctrl->p_cfg or p_ctrl->p_cfg->p_extend was NULL
  * @retval  FSP_ERR_INVALID_ARGUMENT    Cannot configure baudrate with provided settings
  **********************************************************************************************************************/
 fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl,              /* PRQA S 3673, 1503 # Advisory R-8.13, DP_MSR_R-2.1_UC1 */
@@ -643,18 +657,25 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
 
 #if (RLIN3_LIN_CFG_PARAM_CHECKING_ENABLE)
     FSP_ASSERT(p_ctrl);
+    FSP_ASSERT(p_ctrl->p_cfg);
+    FSP_ASSERT(p_ctrl->p_cfg->p_extend);
     FSP_ASSERT(p_baud_setting);
     FSP_ERROR_RETURN((0U != baudrate), FSP_ERR_INVALID_ARGUMENT);
 #endif
 
-    uint32_t lbrp        = 0U;
-    uint32_t divisor     = 0U;
-    uint32_t err_divisor = 0U;
-    int32_t  hit_bit_err = RLIN3_LIN_100_PERCENT_X1000;
-    int32_t  bit_err     = RLIN3_LIN_100_PERCENT_X1000;
-    uint8_t  lprs        = 0U;
-    uint8_t  bit_samp    = 0U;
-    uint32_t freq_hz     = 0U;
+    rlin3_lin_extended_cfg_t const * const p_extend = (rlin3_lin_extended_cfg_t const *) p_ctrl->p_cfg->p_extend; /* PRQA S 0316 # Advisory R-11.5 */
+
+    uint64_t lbrp           = 0U;
+    uint64_t divisor        = 0U;
+    uint64_t err_divisor    = 0U;
+    int64_t  hit_bit_err    = RLIN3_LIN_100_PERCENT_X1000;
+    int64_t  bit_err        = RLIN3_LIN_100_PERCENT_X1000;
+    uint8_t  lprs           = 0U;
+    uint8_t  bit_samp       = 0U;
+    uint32_t freq_hz        = 0U;
+    uint64_t best_prescaler = 0U;
+    uint8_t  best_lprs      = 0U;
+    uint8_t  best_samp      = 0U;
 
     /* Clock divisor tables */
     static const uint16_t rlin3_lin_clock_prescaler[RLIN3_LIN_MAX_CLKDIV_SEL] = {1U, 2U, 4U, 8U, 16U, 32U, 64U, 128U};
@@ -670,18 +691,15 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
         freq_hz = RLIN3_LIN_CFG_CLOCK_CH23;
     }
 
-    p_baud_setting->prescaler_setting.prescaler = RLIN3_LIN_MAX_MASTER_BAUDRATE_PRESCALER;
-    p_baud_setting->prescaler_clock             = RLIN3_LIN_MAX_CLKDIV_SEL - 1U;
-    p_baud_setting->bit_sampling                = RLIN3_LIN_MAX_BITSAMPLING;
     if (LIN_MODE_MASTER == p_ctrl->p_cfg->mode)
     {
         for (lprs = 0U; lprs < RLIN3_LIN_MAX_CLKDIV_SEL; lprs++)
         {
             bit_samp = RLIN3_LIN_MAX_BITSAMPLING;
             divisor  =
-                (((uint32_t) bit_samp + 1U) * baudrate *
-                 (uint32_t) rlin3_lin_system_clock[p_baud_setting->clock_select]) *
-                (uint32_t) (rlin3_lin_clock_prescaler[lprs]);
+                (((uint64_t) bit_samp + 1U) * baudrate *
+                 (uint64_t) rlin3_lin_system_clock[p_baud_setting->clock_setting_u.clock_setting_b.clock_select]) *
+                (uint64_t) (rlin3_lin_clock_prescaler[lprs]);
             lbrp = freq_hz / divisor;
             if (lbrp > RLIN3_LIN_MAX_MASTER_BAUDRATE_PRESCALER)
             {
@@ -694,9 +712,15 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
             }
 
             err_divisor = freq_hz /
-                          ((uint32_t) (rlin3_lin_clock_prescaler[lprs]) * ((uint32_t) bit_samp + 1U) *
-                           rlin3_lin_system_clock[p_baud_setting->clock_select] * lbrp);
-            bit_err = (int32_t) (((((int64_t) baudrate) * (int64_t) RLIN3_LIN_100_PERCENT_X1000) /
+                          ((uint64_t) (rlin3_lin_clock_prescaler[lprs]) * ((uint64_t) bit_samp + 1U) *
+                           rlin3_lin_system_clock[p_baud_setting->clock_setting_u.clock_setting_b.clock_select] * lbrp);
+            if (0U == err_divisor)
+            {
+                /* Baud rate too low for this prescaler clock */
+                continue;
+            }
+
+            bit_err = (((((int64_t) baudrate) * (int64_t) RLIN3_LIN_100_PERCENT_X1000) /
                                   (int64_t) err_divisor) - (int64_t) RLIN3_LIN_100_PERCENT_X1000);
             if (bit_err < 0)
             {
@@ -705,23 +729,76 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
 
             if (bit_err < hit_bit_err)
             {
-                hit_bit_err = bit_err;
-                p_baud_setting->bit_sampling                = bit_samp & 0xFU;
-                p_baud_setting->prescaler_clock             = lprs & 0x7U;
-                p_baud_setting->prescaler_setting.prescaler = (uint16_t) lbrp - 1U;
+                hit_bit_err    = bit_err;
+                best_samp      = bit_samp;
+                best_lprs      = lprs;
+                best_prescaler = lbrp - 1U;
+            }
+        }
+    }
+    else if (LIN_MODE_SLAVE_AUTO == p_extend->slave_mode)
+    {
+        /* Slave auto baud rate mode. The hardware requires:
+         * - 4 samplings with a prescaler clock of exactly 4 MHz (1 kbps to 20 kbps), or
+         * - 8 samplings with a prescaler clock of 8 MHz to 12 MHz (2.4 kbps to 20 kbps).
+         * The prescaler clock is freq_hz divided by 2^LPRS. The LIN system clock is always fa in slave mode. */
+        if ((baudrate >= RLIN3_LIN_AUTO_BAUD_MIN_BAUDRATE) && (baudrate <= RLIN3_LIN_AUTO_BAUD_MAX_BAUDRATE))
+        {
+            for (lprs = 0U; lprs < RLIN3_LIN_MAX_CLKDIV_SEL; lprs++)
+            {
+                uint32_t samples = 0U;
+
+                if (freq_hz == (RLIN3_LIN_AUTO_BAUD_4SAMP_CLOCK_HZ * (uint32_t) rlin3_lin_clock_prescaler[lprs]))
+                {
+                    /* Prescaler clock is exactly 4 MHz: 4 samplings */
+                    samples  = 4U;
+                    bit_samp = RLIN3_LIN_AUTO_BAUD_4SAMPLING;
+                }
+                else if ((baudrate >= RLIN3_LIN_AUTO_BAUD_8SAMP_MIN_BAUDRATE) &&
+                         (freq_hz >=
+                          (RLIN3_LIN_AUTO_BAUD_8SAMP_CLOCK_MIN_HZ * (uint32_t) rlin3_lin_clock_prescaler[lprs])) &&
+                         (freq_hz <=
+                          (RLIN3_LIN_AUTO_BAUD_8SAMP_CLOCK_MAX_HZ * (uint32_t) rlin3_lin_clock_prescaler[lprs])))
+                {
+                    /* Prescaler clock is 8 MHz to 12 MHz: 8 samplings */
+                    samples  = 8U;
+                    bit_samp = RLIN3_LIN_AUTO_BAUD_8SAMPLING;
+                }
+                else
+                {
+                    /* This prescaler clock is not allowed in auto baud rate mode */
+                }
+
+                if (0U != samples)
+                {
+                    /* Round to the nearest prescaler: LBRP = freq_hz / (2^LPRS * samples * baudrate) */
+                    uint64_t target     = (uint64_t) rlin3_lin_clock_prescaler[lprs] * samples * baudrate;
+                    uint64_t auto_lbrp  = ((uint64_t) freq_hz + (target / 2U)) / target;
+                    uint64_t actual     = target * auto_lbrp;
+                    uint64_t difference = (actual > freq_hz) ? (actual - freq_hz) : ((uint64_t) freq_hz - actual);
+                    bit_err =
+                        ((int64_t) difference * (int64_t) RLIN3_LIN_100_PERCENT_X1000) / (int64_t) actual;
+
+                    if (bit_err < hit_bit_err)
+                    {
+                        hit_bit_err    = bit_err;
+                        best_samp      = bit_samp;
+                        best_lprs      = lprs;
+                        best_prescaler = auto_lbrp - 1U;
+                    }
+                }
             }
         }
     }
     else
     {
+        /* Slave fixed baud rate mode. The LIN system clock is always fa in slave mode, so the clock_select given in
+         * p_baud_setting is not used and fa is selected. */
         for (lprs = 0U; lprs < RLIN3_LIN_MAX_CLKDIV_SEL; lprs++)
         {
             bit_samp = RLIN3_LIN_MAX_BITSAMPLING;
-            divisor  =
-                (((uint32_t) bit_samp + 1U) * baudrate *
-                 (uint32_t) rlin3_lin_system_clock[p_baud_setting->clock_select]) *
-                (uint32_t) (rlin3_lin_clock_prescaler[lprs]);
-            lbrp = freq_hz / divisor;
+            divisor  = (((uint64_t) bit_samp + 1U) * baudrate) * (uint64_t) (rlin3_lin_clock_prescaler[lprs]);
+            lbrp     = freq_hz / divisor;
             if (lbrp > RLIN3_LIN_MAX_SLAVE_BAUDRATE_PRESCALER)
             {
                 continue;
@@ -733,9 +810,14 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
             }
 
             err_divisor = freq_hz /
-                          ((uint32_t) (rlin3_lin_clock_prescaler[lprs]) * ((uint32_t) bit_samp + 1U) *
-                           rlin3_lin_system_clock[p_baud_setting->clock_select] * lbrp);
-            bit_err = (int32_t) (((((int64_t) baudrate) * (int64_t) RLIN3_LIN_100_PERCENT_X1000) /
+                          ((uint64_t) (rlin3_lin_clock_prescaler[lprs]) * ((uint64_t) bit_samp + 1U) * lbrp);
+            if (0U == err_divisor)
+            {
+                /* Baud rate too low for this prescaler clock */
+                continue;
+            }
+
+            bit_err = (((((int64_t) baudrate) * (int64_t) RLIN3_LIN_100_PERCENT_X1000) /
                                   (int64_t) err_divisor) - (int64_t) RLIN3_LIN_100_PERCENT_X1000);
             if (bit_err < 0)
             {
@@ -744,10 +826,10 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
 
             if (bit_err < hit_bit_err)
             {
-                hit_bit_err = bit_err;
-                p_baud_setting->bit_sampling                = bit_samp & 0xFU;
-                p_baud_setting->prescaler_clock             = lprs & 0x7U;
-                p_baud_setting->prescaler_setting.prescaler = (uint16_t) lbrp - 1U;
+                hit_bit_err    = bit_err;
+                best_samp      = bit_samp;
+                best_lprs      = lprs;
+                best_prescaler = lbrp - 1U;
             }
         }
     }
@@ -760,6 +842,16 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
     {
         FSP_ERROR_RETURN((hit_bit_err <= RLIN3_LIN_SLAVE_MAX_BAUD_RATE_ERROR_X1000), FSP_ERR_INVALID_ARGUMENT);
     }
+
+    if (LIN_MODE_MASTER != p_ctrl->p_cfg->mode)
+    {
+        /* The LIN system clock is always fa in slave mode */
+        p_baud_setting->clock_setting_u.clock_setting_b.clock_select = (uint32_t) RLIN3_LIN_CLOCK_SOURCE_FA;
+    }
+
+    p_baud_setting->clock_setting_u.clock_setting_b.bit_sampling    = best_samp & 0xFU;
+    p_baud_setting->clock_setting_u.clock_setting_b.prescaler_clock = best_lprs & 0x7U;
+    p_baud_setting->prescaler_setting.prescaler = (uint16_t) best_prescaler;
 
     return FSP_SUCCESS;
 }
@@ -930,7 +1022,7 @@ fsp_err_t R_RLIN3_LIN_WakeupSend (lin_ctrl_t * const p_api_ctrl)                
  * @retval  FSP_ERR_ASSERTION            Pointer to LIN control block or p_config is NULL.
  * @retval  FSP_ERR_NOT_OPEN             The control block has not been opened.
  * @retval  FSP_ERR_IN_USE               Master communication is in progress
- * @retval  FSP_ERR_INVALID_ARGUMENT     ID out of range (unprotected ID must be less than 64)
+ * @retval  FSP_ERR_INVALID_ARGUMENT     ID out of range (unprotected ID must be less than 64) or num_bytes more than 8
  * @return                               See @ref RENESAS_ERROR_CODES or functions called by this function for other
  *                                       possible return codes.
  **********************************************************************************************************************/
@@ -948,6 +1040,7 @@ fsp_err_t R_RLIN3_LIN_InitSelfTestMode (lin_ctrl_t * const            p_api_ctrl
     FSP_ASSERT(NULL != p_transfer_params);
     FSP_ASSERT(NULL != p_transfer_params->p_buffer.p_data);
     FSP_ERROR_RETURN(p_transfer_params->id <= RLIN3_LIN_FRAME_ID_MASK, FSP_ERR_INVALID_ARGUMENT);
+    FSP_ERROR_RETURN(p_transfer_params->num_bytes <= RLIN3_LIN_MAX_FRAME_NUM_BYTES, FSP_ERR_INVALID_ARGUMENT);
 #endif
 
     /* Switch to LIN Reset Mode */
@@ -1148,7 +1241,7 @@ fsp_err_t R_RLIN3_LIN_Close (lin_ctrl_t * const p_api_ctrl)                     
     FSP_HARDWARE_REGISTER_WAIT(p_ctrl->p_reg->LMST_b.OMM0, 0U);                                                   /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
     p_ctrl->p_reg->LIE = 0U;                                                                                      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
-    if (0U == p_extend->interrupt_output)
+    if (0U == p_extend->lin_setting_u.lin_setting_b.interrupt_output)
     {
         R_BSP_IrqDisable(p_extend->lin_irq);
     }
@@ -1196,49 +1289,72 @@ static void r_rlin3_lin_hw_configure (rlin3_lin_instance_ctrl_t const * const p_
     /* Configure Interrupt Output, Noise Filter, Master/Slave Mode LIN Mode Register */
     if (LIN_MODE_MASTER == p_cfg->mode)
     {
-        p_reg->LMD = (uint8_t) (((uint32_t) p_extend->noise_filter_disable << R_RLN30_LMD_LRDNFS_Pos) | /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                ((uint32_t) p_extend->interrupt_output << R_RLN30_LMD_LIOS_Pos) |
-                                (((uint32_t) p_cfg->mode & (uint32_t) RLIN3_LIN_MODE_MASTER) << R_RLN30_LMD_LMD_Pos));
+        /* PRQA S 0662 ++ # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_reg->LMD =
+            (uint8_t) (((uint32_t) p_extend->lin_setting_u.lin_setting_b.noise_filter_disable <<
+                        R_RLN30_LMD_LRDNFS_Pos) |
+                       ((uint32_t) p_extend->baud_setting.clock_setting_u.clock_setting_b.clock_select <<
+                        R_RLN30_LMD_LCKS_Pos) |
+                       ((uint32_t) p_extend->lin_setting_u.lin_setting_b.interrupt_output <<
+                        R_RLN30_LMD_LIOS_Pos) |
+                       (((uint32_t) p_cfg->mode & (uint32_t) RLIN3_LIN_MODE_MASTER) << R_RLN30_LMD_LMD_Pos));
+
+        /* PRQA S 0662 -- */
     }
     else
     {
-        p_reg->LMD = (uint8_t) (((uint32_t) p_extend->noise_filter_disable << R_RLN30_LMD_LRDNFS_Pos) | /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                ((uint32_t) p_extend->interrupt_output << R_RLN30_LMD_LIOS_Pos) |
-                                ((uint32_t) p_extend->slave_mode << R_RLN30_LMD_LMD_Pos));
+        /* PRQA S 0662 ++ # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_reg->LMD =
+            (uint8_t) (((uint32_t) p_extend->lin_setting_u.lin_setting_b.noise_filter_disable <<
+                        R_RLN30_LMD_LRDNFS_Pos) |
+                       ((uint32_t) p_extend->lin_setting_u.lin_setting_b.interrupt_output <<
+                        R_RLN30_LMD_LIOS_Pos) |
+                       ((uint32_t) p_extend->slave_mode << R_RLN30_LMD_LMD_Pos));
+
+        /* PRQA S 0662 -- */
     }
 
     /* Enable Header/Frame Transmission/Reception, Error Detection Interrupt */
-    p_reg->LIE = RLIN3_LIN_OPERATING_INTERRUPT_ENABLE;                                    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_reg->LIE = RLIN3_LIN_OPERATING_INTERRUPT_ENABLE;                                                        /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
     /* Config wake-up Transmission Low Level Width */
-    p_reg->LWUP = (uint8_t) (p_extend->wakeup_setting.wk_width << R_RLN30_LWUP_WUTL_Pos); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_reg->LWUP = (uint8_t) (p_extend->wakeup_setting.wk_setting_b.wk_width << R_RLN30_LWUP_WUTL_Pos);        /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
     /* Config inter-byte space and response space width */
-    p_reg->LSC = (uint8_t) ((p_extend->inter_byte_space << R_RLN30_LSC_IBS_Pos) |         /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                            (p_extend->response_space << R_RLN30_LSC_IBHS_Pos));
+    p_reg->LSC = (uint8_t) ((p_extend->lin_setting_u.lin_setting_b.inter_byte_space << R_RLN30_LSC_IBS_Pos) | /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+                            (p_extend->lin_setting_u.lin_setting_b.response_space << R_RLN30_LSC_IBHS_Pos));
 
     if (LIN_MODE_MASTER == p_cfg->mode)
     {
         /* Enable/Disable Frame Separate Mode */
-        p_reg->LDFC_LIN = (uint8_t) (p_extend->frame_separate_enable << R_RLN30_LDFC_LIN_FSM_Pos);  /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        /* PRQA S 0662 ++ # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_reg->LDFC_LIN =
+            (uint8_t) (p_extend->lin_setting_u.lin_setting_b.frame_separate_enable << R_RLN30_LDFC_LIN_FSM_Pos);
+
+        /* PRQA S 0662 -- */
 
         /* Config wake-up source clock, enable error interrupt, Transmission Break Delimiter in Master */
-        p_reg->LWBR_b.LWBR0 = p_extend->wakeup_setting.wk_clock_src;                                /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_reg->LWBR_b.LWBR0 = p_extend->wakeup_setting.wk_setting_b.wk_clock_src;                   /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
         p_reg->LEDE_LIN     = p_extend->err_detect_cfg.err_detect_enb & RLIN3_LIN_LEDE_MASTER_MASK; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-        p_reg->LBFC         = (uint8_t) ((p_extend->bfw_high << R_RLN30_LBFC_MASTER_BDT_Pos) |      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                         (p_extend->bfw_low << R_RLN30_LBFC_MASTER_BLT_Pos));
+        /* PRQA S 0662 ++ # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_reg->LBFC =
+            (uint8_t) ((p_extend->lin_setting_u.lin_setting_b.bfw_high << R_RLN30_LBFC_MASTER_BDT_Pos) |
+                       (p_extend->lin_setting_u.lin_setting_b.bfw_low <<
+                        R_RLN30_LBFC_MASTER_BLT_Pos));
+
+        /* PRQA S 0662 -- */
 
         /* Init Transmission for Master Response Field Direction */
-        p_reg->LDFC_LIN_b.RFT = 1U;                                                                 /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_reg->LDFC_LIN_b.RFT = 1U;    /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
     }
     else
     {
         /* Config wake-up source clock, enable error interrupt, Reception Break Delimiter in Slave */
-        p_reg->LEDE_LIN = p_extend->err_detect_cfg.err_detect_enb & RLIN3_LIN_LEDE_SLAVE_MASK; /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-        p_reg->LBFC     = (uint8_t) (p_extend->bfw_low << R_RLN30_LBFC_MASTER_BLT_Pos);        /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_reg->LEDE_LIN = p_extend->err_detect_cfg.err_detect_enb & RLIN3_LIN_LEDE_SLAVE_MASK;                      /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_reg->LBFC     = (uint8_t) (p_extend->lin_setting_u.lin_setting_b.bfw_low << R_RLN30_LBFC_MASTER_BLT_Pos); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
 
         /* Init Reception for Slave Response Field Direction  */
-        p_reg->LDFC_LIN_b.RFT = 0U;                                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+        p_reg->LDFC_LIN_b.RFT = 0U;                                                                                 /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
     }
 }
 
@@ -1303,7 +1419,7 @@ static uint8_t r_rlin3_lin_checksum_calculate (uint8_t             frame_id,
     }
 
     /* Sum all bytes (1's complement sum). Accumulate all carries, then add them at the end. */
-    for (uint8_t data_idx = 0U; data_idx < data_len; data_idx++)
+    for (uint16_t data_idx = 0U; data_idx < data_len; data_idx++)
     {
         checksum += p_data[data_idx];
     }
@@ -1328,12 +1444,15 @@ static uint8_t r_rlin3_lin_checksum_calculate (uint8_t             frame_id,
  **********************************************************************************************************************/
 static void r_rlin3_lin_baud_set (R_RLN30_Type * p_rlin3_reg, rlin3_lin_baud_setting_t const * const p_baud_setting)
 {
-    p_rlin3_reg->LWBR = (uint8_t) (((uint32_t) p_baud_setting->bit_sampling << R_RLN30_LWBR_NSPB_Pos) |          /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
-                                   ((uint32_t) p_baud_setting->prescaler_clock << R_RLN30_LWBR_LPRS_Pos));
+    /* PRQA S 0662 ++ # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    p_rlin3_reg->LWBR =
+        (uint8_t) (((uint32_t) p_baud_setting->clock_setting_u.clock_setting_b.bit_sampling << R_RLN30_LWBR_NSPB_Pos) |
+                   ((uint32_t) p_baud_setting->clock_setting_u.clock_setting_b.prescaler_clock <<
+                    R_RLN30_LWBR_LPRS_Pos));
 
-    p_rlin3_reg->LMD_b.LCKS = (uint8_t) p_baud_setting->clock_select;                                            /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
+    /* PRQA S 0662 -- */
 
-    if ((uint32_t) RLIN3_LIN_CLOCK_SOURCE_FD == (uint32_t) p_baud_setting->clock_select)
+    if ((uint32_t) RLIN3_LIN_CLOCK_SOURCE_FD == (uint32_t) p_baud_setting->clock_setting_u.clock_setting_b.clock_select)
     {
         p_rlin3_reg->LBRP1 = (uint8_t) (p_baud_setting->prescaler_setting.prescaler & RLIN3_LIN_MAX_PRESCALER1); /* PRQA S 0662 # DP_MSR_D-1.1_UC1 & DP_MSR_R-1.2_UC1 */
     }
@@ -1381,11 +1500,7 @@ static void r_rlin3_lin_transmission (rlin3_lin_instance_ctrl_t * const p_ctrl)
 {
     uint8_t data_length = RLIN3_LIN_MAX_FRAME_NUM_BYTES;
 
-    if (RLIN3_LIN_MAX_FRAME_NUM_BYTES < p_ctrl->tx_src_bytes)
-    {
-        data_length = RLIN3_LIN_MAX_FRAME_NUM_BYTES;
-    }
-    else
+    if (RLIN3_LIN_MAX_FRAME_NUM_BYTES > p_ctrl->tx_src_bytes)
     {
         data_length = (uint8_t) p_ctrl->tx_src_bytes;
     }
@@ -1406,7 +1521,11 @@ static void r_rlin3_lin_transmission (rlin3_lin_instance_ctrl_t * const p_ctrl)
 static void r_rlin3_lin_reception (rlin3_lin_instance_ctrl_t * const p_ctrl)
 {
     uint8_t data_length = RLIN3_LIN_MAX_FRAME_NUM_BYTES;
-    data_length = (uint8_t) p_ctrl->rx_src_bytes;
+
+    if (RLIN3_LIN_MAX_FRAME_NUM_BYTES > p_ctrl->rx_src_bytes)
+    {
+        data_length = (uint8_t) p_ctrl->rx_src_bytes;
+    }
 
     for (uint8_t data_idx = 0U; data_idx < data_length; data_idx++)
     {
