@@ -22,4 +22,7 @@
 /* Per-device feature macros (valid channel masks, instance counts). */
 #include "bsp_feature.h"
 
+/* ECM error source and pin types required by the shared ECM headers. */
+#include "bsp_ecm.h"
+
 #endif                                 /* BSP_API_OVERRIDE_H_ */

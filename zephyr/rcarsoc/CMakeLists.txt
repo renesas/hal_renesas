@@ -11,9 +11,14 @@ zephyr_include_directories(
     portable/inc/x5h
     portable/inc/mfis)
 
-if(CONFIG_USE_RCARSOC_DRV_OSTM)
+if(CONFIG_USE_RCARSOC_DRV_OSTM OR CONFIG_USE_RCARSOC_DRV_ECM)
     zephyr_include_directories(portable/fsp)
     add_subdirectory(rcarsoc_cfg)
+endif()
+
+if(CONFIG_USE_RCARSOC_DRV_ECM)
+    zephyr_include_directories(portable/inc/ecm)
+    zephyr_library_sources(portable/src/rp_ecm/rp_ecm.c)
 endif()
 
 zephyr_library_compile_options(-w)

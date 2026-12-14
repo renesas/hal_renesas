@@ -28,7 +28,14 @@ extern "C" {
 #define BSP_FEATURE_OSTM_VALID_CHANNEL_MASK    (0x3FU)
 
 /** Number of OSTM channels. Must agree with the mask above. */
-#define BSP_FEATURE_OSTM_CHANNEL_COUNT         (6U) 
+#define BSP_FEATURE_OSTM_CHANNEL_COUNT         (6U)
+
+/***********************************************************************************************************************
+ * ECM
+ **********************************************************************************************************************/
+
+/** Index of the last ECM register bank. */
+#define BSP_FEATURE_ECM_INSTANCE               (63U)
 
 #ifdef __cplusplus
 }

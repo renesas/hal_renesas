@@ -35,9 +35,7 @@ extern "C" {
 #define R_OSTM3_BASE    (0x1C063000UL)     /*!< OSTM channel 3 base */
 #define R_OSTM4_BASE    (0x1C064000UL)     /*!< OSTM channel 4 base */
 #define R_OSTM5_BASE    (0x1C065000UL)     /*!< OSTM channel 5 base */
-
-/** Number of OSTM channels on X5H. */
-#define R_OSTM_CHANNEL_COUNT     (6U)
+#define R_ECM0_BASE     (0x189A0000UL)     /*!< ECM base */
 
 /*
  * Stride between consecutive OSTM instances. X5H lays the six instances out
@@ -133,6 +131,64 @@ typedef struct                             /*!< OSTM channel register block (siz
     };
 } R_OSTMn_Type;                            /*!< Size = 36 (0x24)                                         */
 
+typedef struct                             /*!< ECM register block (size 0xC00)                          */
+{
+    __IOM uint32_t ECMERRCTLR[64];         /*!< (@ 0x000) Error detection control registers              */
+    __IOM uint32_t ECMERRSTSR[64];         /*!< (@ 0x100) Error status registers                         */
+    __IOM uint32_t ECMERRINCR[64];         /*!< (@ 0x200) Interrupt-notification control registers       */
+    __IOM uint32_t ECMERRRSTR[64];         /*!< (@ 0x300) Reset-output control registers                 */
+
+    __IOM uint32_t ECMERRCNTR[86];         /*!< (@ 0x400) Error count registers m = 0..85                */
+    __IM uint8_t  RESERVED_558[0xA8];      /*!< (@ 0x558) reserved                                       */
+
+    __IOM uint32_t ECMERROMKR[64];         /*!< (@ 0x600) External-error-output mask registers           */
+    __IOM uint32_t ECMPSSTATCTLRA[64];     /*!< (@ 0x700) Port-safe-state control bank A                 */
+    __IOM uint32_t ECMPSSTATCTLRB[64];     /*!< (@ 0x800) Port-safe-state control bank B                 */
+    __IOM uint32_t ECMPSSTATCTLRM;         /*!< (@ 0x900) Port-safe-state control main                   */
+    __IM uint8_t  RESERVED_904[0x24];      /*!< (@ 0x904) reserved                                       */
+
+    __IOM uint32_t ECMGEIIDR;              /*!< (@ 0x928) Software generate error interrupt ID           */
+    __IM uint8_t  RESERVED_92C[0x14];      /*!< (@ 0x92C) reserved                                       */
+
+    __OM uint32_t SAFCLERRENR;             /*!< (@ 0x940) Safety clear-error enable (write-only)         */
+    __OM uint32_t SAFSTERRENR;             /*!< (@ 0x944) Safety pseudo-error enable (write-only)        */
+    __IOM uint32_t SAFCTLR;                /*!< (@ 0x948) Safety control                                 */
+    __IM uint32_t SAFSTSR;                 /*!< (@ 0x94C) Safety status                                  */
+
+    __IM uint8_t  RESERVED_950[0x34];      /*!< (@ 0x950) reserved                                       */
+    __IM uint32_t ECMDCLSERMON00R;         /*!< (@ 0x984) DCLS error monitor 0                           */
+    __IM uint32_t ECMDCLSERMON01R;         /*!< (@ 0x988) DCLS error monitor 1                           */
+    __IM uint8_t  RESERVED_98C[0x74];      /*!< (@ 0x98C) reserved                                       */
+
+    __IOM uint32_t ECMWPCNTR;              /*!< (@ 0xA00) Write-protection control                       */
+    __IOM uint32_t ECMWACNTR;              /*!< (@ 0xA04) Write-access control                           */
+    __IM uint8_t  RESERVED_A08[0x08];      /*!< (@ 0xA08) reserved                                       */
+
+    __IOM uint32_t ECMEXTRQHLDCNTR;        /*!< (@ 0xA10) External-request hold control                  */
+    __IOM uint32_t ECMEXTRQMSKCNTR;        /*!< (@ 0xA14) External-request mask control                  */
+    __IM uint32_t ECMEXTRQSTSR;            /*!< (@ 0xA18) External-request status                        */
+    __IM uint8_t  RESERVED_A1C[0x0C];      /*!< (@ 0xA1C) reserved                                       */
+
+    __IM uint32_t ECMERRSTSINR;            /*!< (@ 0xA28) Error-status input                             */
+    __IOM uint32_t ECMERROUTCTLR;          /*!< (@ 0xA2C) Error-output control                           */
+    __IOM uint32_t ECMDYNCTRLR;            /*!< (@ 0xA30) Dynamic-output control                         */
+    __IOM uint32_t ECMDYNFREQSELR;         /*!< (@ 0xA34) Dynamic-output frequency select                */
+    __IM uint8_t  RESERVED_A38[0x08];      /*!< (@ 0xA38) reserved                                       */
+
+    __IM uint32_t ECMERRINTSTSR0;          /*!< (@ 0xA40) Merged interrupt status 0                      */
+    __IM uint32_t ECMERRINTSTSR1;          /*!< (@ 0xA44) Merged interrupt status 1                      */
+    __IM uint8_t  RESERVED_A48[0x08];      /*!< (@ 0xA48) reserved                                       */
+
+    __IOM uint32_t ECMDTMCTLR;             /*!< (@ 0xA50) Delay-timer control                            */
+    __IM uint32_t ECMDTMR;                 /*!< (@ 0xA54) Delay-timer counter                            */
+    __IOM uint32_t ECMDTMCMPR;             /*!< (@ 0xA58) Delay-timer compare                            */
+    __IM uint8_t  RESERVED_A5C[0xA4];      /*!< (@ 0xA5C) reserved                                       */
+
+    __IOM uint32_t ECMDTMCFGR[64];         /*!< (@ 0xB00) Delay-timer configuration entries 0..63        */
+} R_ECM0_Type;                             /*!< Size = 3072 (0xC00)                                      */
+
+#define R_ECM0    ((R_ECM0_Type *) R_ECM0_BASE)
+
 /***********************************************************************************************************************
  * Bitfield masks
  **********************************************************************************************************************/
@@ -140,6 +196,9 @@ typedef struct                             /*!< OSTM channel register block (siz
 #define R_OSTMn_OSTMnCTL_OSTMnMD1_Msk    (0x02UL)
 #define R_OSTMn_OSTMnCTL_OSTMnMD2_Msk    (0x04UL)
 #define R_OSTMn_OSTMnCTL_OSTMnIE_Msk     (0x80UL)
+
+#define R_ECM0_SAFCTLR_DBGEN_Msk              (0x80000000UL)
+#define R_ECM0_SAFCTLR_REGSEL_Msk             (0x0000003FUL)
 
 #ifdef __cplusplus
 }

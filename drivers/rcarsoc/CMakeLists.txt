@@ -21,22 +21,11 @@ if(CONFIG_USE_RCARSOC_DRV_MFIS)
 	zephyr_include_directories(drv/inc/mfis)
 endif()
 
-if(CONFIG_USE_RCARSOC_DRV_ECM)
-	file(GLOB rcarsoc_drv_ecm_srcs
-			"drv/src/ecm/r_ecm.c")
-	zephyr_library_sources(${rcarsoc_drv_ecm_srcs})
-	zephyr_include_directories(drv/inc/ecm)
-endif()
-
 if(CONFIG_USE_RCARSOC_DRV_WATCHDOG)
 	zephyr_include_directories(drv/inc/watchdog)
 endif()
 
-if(CONFIG_USE_RCARSOC_DRV_OSTM)
-	zephyr_library_sources(
-		fsp/src/r_ostm/r_ostm.c
-		fsp/src/bsp/mcu/all/bsp_irq.c)
-
+if(CONFIG_USE_RCARSOC_DRV_OSTM OR CONFIG_USE_RCARSOC_DRV_ECM)
 	zephyr_include_directories(
 		fsp/inc
 		fsp/inc/api
@@ -47,4 +36,9 @@ if(CONFIG_USE_RCARSOC_DRV_OSTM)
 
 	zephyr_include_directories_ifdef(CONFIG_SOC_R8A78000_R52
 		fsp/src/bsp/mcu/x5h/r8a78000)
+
+	zephyr_library_sources(fsp/src/bsp/mcu/all/bsp_irq.c)
 endif()
+
+zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_OSTM fsp/src/r_ostm/r_ostm.c)
+zephyr_library_sources_ifdef(CONFIG_USE_RCARSOC_DRV_ECM fsp/src/r_ecm/r_ecm.c)
