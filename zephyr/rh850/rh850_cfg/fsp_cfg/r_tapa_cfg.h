@@ -5,5 +5,5 @@
 */
 #ifndef R_TAPA_CFG_H_
 #define R_TAPA_CFG_H_
-
+#define TAPA_CFG_PARAM_CHECKING_ENABLE (BSP_CFG_PARAM_CHECKING_ENABLE)
 #endif                                 /* R_TAPA_CFG_H_ */

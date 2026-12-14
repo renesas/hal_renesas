@@ -5,7 +5,7 @@
 */
 #ifndef R_TAUD_CFG_H_
 #define R_TAUD_CFG_H_
-
+#define TAUD_CFG_PARAM_CHECKING_ENABLE (BSP_CFG_PARAM_CHECKING_ENABLE)
 #if defined(CONFIG_SOC_SERIES_RH850U2A)
  #define TAUD_CFG_CLOCK                (BSP_CFG_CLOCK_CLK_HSB_HZ)
 #else

@@ -6,6 +6,6 @@
 #ifndef R_MSPI_CFG_H_
 #define R_MSPI_CFG_H_
 #ifndef MSPI_CFG_PARAM_CHECKING_ENABLE
- #define MSPI_CFG_PARAM_CHECKING_ENABLE    (1)
+ #define MSPI_CFG_PARAM_CHECKING_ENABLE    (BSP_CFG_PARAM_CHECKING_ENABLE)
 #endif
 #endif                                 /* R_MSPI_CFG_H_ */

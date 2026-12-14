@@ -5,5 +5,5 @@
 */
 #ifndef R_PIC_CFG_H_
 #define R_PIC_CFG_H_
-
+#define PIC_CFG_PARAM_CHECKING_ENABLE    (BSP_CFG_PARAM_CHECKING_ENABLE)
 #endif                                 /* R_PIC_CFG_H_ */

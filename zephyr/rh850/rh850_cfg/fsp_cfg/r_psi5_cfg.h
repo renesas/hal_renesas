@@ -8,6 +8,7 @@
  #ifdef __cplusplus
 extern "C" {
  #endif
+ #define PSI5_CFG_PARAM_CHECKING_ENABLE    (BSP_CFG_PARAM_CHECKING_ENABLE)
  #ifndef PSI5_CFG_DMAC_ENABLE
   #define PSI5_CFG_DMAC_ENABLE    (0)
  #endif

@@ -10,7 +10,7 @@ extern "C" {
  #endif
 
  #ifndef IIC_B_SLAVE_CFG_PARAM_CHECKING_ENABLE
-  #define IIC_B_SLAVE_CFG_PARAM_CHECKING_ENABLE    (1)
+  #define IIC_B_SLAVE_CFG_PARAM_CHECKING_ENABLE    (BSP_CFG_PARAM_CHECKING_ENABLE)
  #endif
 
  #ifdef __cplusplus

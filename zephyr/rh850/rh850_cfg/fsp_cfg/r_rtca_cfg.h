@@ -5,4 +5,5 @@
 */
 #ifndef R_RTCA_CFG_H_
 #define R_RTCA_CFG_H_
+#define RTCA_CFG_PARAM_CHECKING_ENABLE (BSP_CFG_PARAM_CHECKING_ENABLE)
 #endif                                 /* R_RTCA_CFG_H_ */

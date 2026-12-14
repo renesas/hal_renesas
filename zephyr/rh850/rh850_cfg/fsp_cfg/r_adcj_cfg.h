@@ -5,4 +5,5 @@
 */
 #ifndef R_ADCJ_CFG_H_
 #define R_ADCJ_CFG_H_
+#define ADCJ_CFG_PARAM_CHECKING_ENABLE (BSP_CFG_PARAM_CHECKING_ENABLE)
 #endif                                 /* R_ADCJ_CFG_H_ */

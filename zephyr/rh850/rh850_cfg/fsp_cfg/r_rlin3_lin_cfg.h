@@ -16,7 +16,7 @@
  #define RLIN3_LIN_CFG_CLOCK_CH23                  (BSP_CFG_CLOCK_CLK_RLIN3_HZ)
 #endif
 #ifndef RLIN3_LIN_CFG_PARAM_CHECKING_ENABLE
- #define RLIN3_LIN_CFG_PARAM_CHECKING_ENABLE    (1)
+ #define RLIN3_LIN_CFG_PARAM_CHECKING_ENABLE    (BSP_CFG_PARAM_CHECKING_ENABLE)
 #endif
 
 #endif                                 /* R_RLIN3_LIN_CFG_H_ */
