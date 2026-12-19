@@ -2726,6 +2726,25 @@ BSP_INTERRUPT_ATTRIBUTE void i3c_resp_isr (void) /* PRQA S 1503 # Published API 
              * descriptor provides the number of bytes remaining. */
             callback_args.transfer_size = p_ctrl->ibi_buffer_descriptor.buffer_size - data_length;
 
+            /* If the IBI did not complete successfully (e.g. NACK, NOT_SUPPORTED caused by DISEC, ABORTED),
+             * the IBI payload written to NIBIQP is not consumed by the hardware. Clean up the IBI Data Buffer
+             * so that stale data does not affect the next IBI transfer. */
+            if (0U != err_status)
+            {
+                /* Stop refilling the IBI Data Buffer. */
+                p_ctrl->p_reg->NTIE_b.IBIQEFIE = 0; /* PRQA S 0662 # Required R-1.1 */
+                R_BSP_IrqStatusClear(p_extend->ibi_irq);
+
+                /* Flush the IBI Data Buffer. */
+                p_ctrl->p_reg->RSTCTL = R_RI3C0_RSTCTL_IBIQRST_Msk;    /* PRQA S 1257 # Advisory R-10.6 */ /* PRQA S 0662 # Required R-1.1 */
+
+                /* The field will be cleared automatically upon reset completion. */
+                FSP_HARDWARE_REGISTER_WAIT(p_ctrl->p_reg->RSTCTL, 0U); /* PRQA S 0662 # Required R-1.1 */
+
+                /* Clear the IBI Queue Empty/Full Flag. */
+                p_ctrl->p_reg->NTST_b.IBIQEFF = 0; /* PRQA S 0662 # Required R-1.1 */
+            }
+
             /* Reset the buffer descriptor that was used for the IBI transfer. */
             p_ctrl->ibi_buffer_descriptor = (i3c_read_buffer_descriptor_t) {
                 0
