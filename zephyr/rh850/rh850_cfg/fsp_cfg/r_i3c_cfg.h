@@ -18,11 +18,23 @@ extern "C" {
  #endif
 
  #ifndef I3C_CFG_MASTER_SUPPORT
-  #define I3C_CFG_MASTER_SUPPORT              (1)
+  #if defined(CONFIG_I3C_CONTROLLER)
+   #define I3C_CFG_MASTER_SUPPORT             (1)
+  #else
+   #define I3C_CFG_MASTER_SUPPORT             (0)
+  #endif
  #endif
 
  #ifndef I3C_CFG_SLAVE_SUPPORT
-  #define I3C_CFG_SLAVE_SUPPORT               (1)
+  #if defined(CONFIG_I3C_TARGET)
+   #define I3C_CFG_SLAVE_SUPPORT              (1)
+  #else
+   #define I3C_CFG_SLAVE_SUPPORT              (0)
+  #endif
+ #endif
+
+ #ifndef I3C_CFG_TRANSFER_ENABLE
+  #define I3C_CFG_TRANSFER_ENABLE             (0)
  #endif
 
  #ifndef I3C_TCLK
