@@ -2698,6 +2698,12 @@ BSP_INTERRUPT_ATTRIBUTE void i3c_resp_isr (void) /* PRQA S 1503 # Published API 
                     /* Enable IBI transfer when the device is acting as a slave. */
                     p_ctrl->p_reg->SVDCT_b.TBCR |= (uint8_t) (2U); /* PRQA S 0662 # Required R-1.1 */
 
+                    /*
+                     * Leave Main Master mode: with MSDVAD.MDYADV set the RI3C refuses an IBI in the slave role
+                     * (NOT_SUPPORTED). CRMS is already 0, so clearing it does not change the role.
+                     */
+                    p_ctrl->p_reg->MSDVAD = 0U; /* PRQA S 0662 # Required R-1.1 */
+
                     i3c_internal_reset(p_ctrl);
                 }
                 else
