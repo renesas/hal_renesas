@@ -89,8 +89,8 @@
  #define RSENT_SENT_TRANSFER_MSG_STAGING_MAX_COUNT         (64U)
 
 /* Number of SENT frames carrying one slow channel message */
- #define RSENT_SENT_SHORT_SERIAL_MSG_FRAMES                (16U)
- #define RSENT_SENT_ENHANCED_SERIAL_MSG_FRAMES             (18U)
+ #define RSENT_SENT_SHORT_SERIAL_MSG_FRAMES                (CONFIG_SENT_RENESAS_RH850_SERIAL_SHORT_FRAME)
+ #define RSENT_SENT_ENHANCED_SERIAL_MSG_FRAMES             (CONFIG_SENT_RENESAS_RH850_SERIAL_ENHANCED_FRAME)
 #endif
 
 /***********************************************************************************************************************
