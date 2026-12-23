@@ -281,7 +281,7 @@ fsp_err_t R_OSTM_StatusGet (timer_ctrl_t * const p_ctrl, timer_status_t * const 
  **********************************************************************************************************************/
 fsp_err_t R_OSTM_CallbackSet (timer_ctrl_t * const          p_api_ctrl,
                               void (                      * p_callback)(timer_callback_args_t *),
-                              void const * const            p_context,
+                              void       * const            p_context,
                               timer_callback_args_t * const p_callback_memory)
 {
     ostm_instance_ctrl_t * p_ctrl = (ostm_instance_ctrl_t *) p_api_ctrl;
