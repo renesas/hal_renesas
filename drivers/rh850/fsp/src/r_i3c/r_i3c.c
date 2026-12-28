@@ -615,8 +615,6 @@ fsp_err_t R_I3C_DeviceCfgSet (i3c_ctrl_t * const p_api_ctrl, i3c_device_cfg_t co
     FSP_ASSERT(NULL != p_device_cfg);                                                                     /* PRQA S 3432 # Advisory R-20.7 */
 #endif
 
-    i3c_extended_cfg_t const * p_extend = (i3c_extended_cfg_t const *) p_ctrl->p_cfg->p_extend;           /* PRQA S 0316 # Advisory R-11.5 */
-
 #if I3C_CFG_MASTER_SUPPORT
     if (I3C_DEVICE_TYPE_MAIN_MASTER == p_ctrl->p_cfg->device_type)
     {
@@ -631,6 +629,7 @@ fsp_err_t R_I3C_DeviceCfgSet (i3c_ctrl_t * const p_api_ctrl, i3c_device_cfg_t co
 #endif
     {
 #if I3C_CFG_SLAVE_SUPPORT
+        i3c_extended_cfg_t const * p_extend = (i3c_extended_cfg_t const *) p_ctrl->p_cfg->p_extend;       /* PRQA S 0316 # Advisory R-11.5 */
 
         /* To perform mastership request, both TBCR1 and TBCR76 must be enabled. */
         if (p_extend->secondary_master_enable == true)
@@ -2542,6 +2541,7 @@ BSP_INTERRUPT_ATTRIBUTE void i3c_resp_isr (void) /* PRQA S 1503 # Published API 
     /* Get the response status from the Response Status Queue. */
     uint32_t response_status_descriptor;
     uint32_t bytes_remaining = 0;
+    FSP_PARAMETER_NOT_USED(bytes_remaining);
     if (p_extend->transfer_mode == I3C_FIFO_BUFFER_TRANSFER_NORMAL)
     {
         response_status_descriptor = p_ctrl->p_reg->NRSPQP; /* PRQA S 0662 # Required R-1.1 */
