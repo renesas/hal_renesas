@@ -668,8 +668,8 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
     uint64_t lbrp           = 0U;
     uint64_t divisor        = 0U;
     uint64_t err_divisor    = 0U;
-    int64_t  hit_bit_err    = RLIN3_LIN_100_PERCENT_X1000;
-    int64_t  bit_err        = RLIN3_LIN_100_PERCENT_X1000;
+    int32_t  hit_bit_err    = RLIN3_LIN_100_PERCENT_X1000;
+    int32_t  bit_err        = RLIN3_LIN_100_PERCENT_X1000;
     uint8_t  lprs           = 0U;
     uint8_t  bit_samp       = 0U;
     uint32_t freq_hz        = 0U;
@@ -720,7 +720,7 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
                 continue;
             }
 
-            bit_err = (((((int64_t) baudrate) * (int64_t) RLIN3_LIN_100_PERCENT_X1000) /
+            bit_err = (int32_t) (((((int64_t) baudrate) * (int64_t) RLIN3_LIN_100_PERCENT_X1000) /
                                   (int64_t) err_divisor) - (int64_t) RLIN3_LIN_100_PERCENT_X1000);
             if (bit_err < 0)
             {
@@ -777,7 +777,7 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
                     uint64_t actual     = target * auto_lbrp;
                     uint64_t difference = (actual > freq_hz) ? (actual - freq_hz) : ((uint64_t) freq_hz - actual);
                     bit_err =
-                        ((int64_t) difference * (int64_t) RLIN3_LIN_100_PERCENT_X1000) / (int64_t) actual;
+                        (int32_t) (((int64_t) difference * (int64_t) RLIN3_LIN_100_PERCENT_X1000) / (int64_t) actual);
 
                     if (bit_err < hit_bit_err)
                     {
@@ -817,7 +817,7 @@ fsp_err_t R_RLIN3_LIN_BaudCalculate (lin_ctrl_t * const               p_api_ctrl
                 continue;
             }
 
-            bit_err = (((((int64_t) baudrate) * (int64_t) RLIN3_LIN_100_PERCENT_X1000) /
+            bit_err = (int32_t) (((((int64_t) baudrate) * (int64_t) RLIN3_LIN_100_PERCENT_X1000) /
                                   (int64_t) err_divisor) - (int64_t) RLIN3_LIN_100_PERCENT_X1000);
             if (bit_err < 0)
             {
