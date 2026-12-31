@@ -12,6 +12,11 @@ zephyr_library_sources_ifdef(
   portable/src/bsp/rp_bsp_clock_control.c
 )
 
+zephyr_library_sources_ifdef(
+  CONFIG_COUNTER_RENESAS_RH850_OSTM
+  portable/src/bsp/rp_bsp_ecm.c
+)
+
 zephyr_library_sources_ifdef(CONFIG_USE_RH850_FSP_CRC
 	portable/src/rp_crc/rp_crc.c)
 
